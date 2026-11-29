@@ -1,13 +1,18 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R1_H1_R1
 import Mathlib
 
-/-! For every prime `q ≥ 1000` the set in the step is empty, so only `q = 3` and `5 ≤ q < 1000`
-remain. Reason: when `q ≠ 3`, every prime of `S` other than `3` is `1` modulo `3`, each odd prime
-`r ≠ q` dividing some `1 + p` lies in `S`, and each prime of `S` divides at most one `1 + p`. Hence
-the primes of `S` below `512` are among `3` and thirteen explicit primes, and the reciprocals of the
-primes above `512` are bounded by charging every prime to its least odd child (or to the pair of
-exponents of `2` and `q` when it has none). The resulting bound on `∏ (1 + 1/p)` is below the value
-`2^(a+1) q^e / ((1 + 2^a)(1 + q^e))` forced by the equation. -/
+/-! For every prime `q ≥ 29` other than `31, 61, 103, 127, 487, 823` the set in the step is empty,
+so only `q = 3`, `q = 5` and twelve explicit primes remain. Reason: when `q ≠ 3`, every prime of
+`S` other than `3` is `1` modulo `3`; each odd prime `r ≠ q` dividing some `1 + p` lies in `S`, and
+no prime divides two different `1 + p`. Choosing for each prime its least odd child gives disjoint
+increasing chains with `p ≥ 2 c - 1` at every step, so the reciprocals of all primes outside
+`3, 7, 13, 31, 61, 103, 127, 487, 823` are bounded by `∑ 2 / (x - 1)` over the chain bottoms: primes
+`2 ^ v * q ^ k - 1` (a geometric sum) and the parents of the eight listed primes, which are forced
+far out by congruences modulo `6`. Checking the forty possible shapes of the three small chains
+`7 → 13 → 103 → 823`, `31 → 61 → 487`, `127` shows `∏ (1 + 1/p)` stays below the value
+`2^(a+1) q^e / ((1 + 2^a)(1 + q^e))` forced by the equation.
+The chain decomposition for all `q ≥ 7` was pointed out by @ZenithRains in the discussion of this
+reduction; the cases left as `H3` need their finer parity count for primes `2 ^ v * q ^ k - 1`. -/
 
 -- Reduction Erdos1052.erdos_1052.R2.H2.R1.H2.R1.H1.R1.H2.R1 of step Erdos1052.erdos_1052.R2.H2.R1.H2.R1.H1.R1.H2
 -- Credit: @goncalomsdias
@@ -85,25 +90,6 @@ lemma ratio_eq {q e a : ℕ} {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime)
   rw [h1, div_eq_div_iff hP hD]
   linear_combination hEq
 
-lemma ratio_lower {q e a : ℕ} (hq : 1000 ≤ q) (he : 2 ≤ e) (ha : 5 ≤ a) :
-    (2 : ℚ) * (32 / 33) * (1000000 / 1000001) ≤
-      ((2 : ℚ) ^ (a + 1) * (q : ℚ) ^ e) / ((1 + (2 : ℚ) ^ a) * (1 + (q : ℚ) ^ e)) := by
-  have hx : (32 : ℚ) ≤ (2 : ℚ) ^ a := by
-    have h := pow_le_pow_right₀ (by norm_num : (1 : ℚ) ≤ 2) ha
-    norm_num at h; exact h
-  have hq1 : (1000 : ℚ) ≤ q := by exact_mod_cast hq
-  have hy : (1000000 : ℚ) ≤ (q : ℚ) ^ e := by
-    calc (1000000 : ℚ) = 1000 ^ 2 := by norm_num
-      _ ≤ (q : ℚ) ^ 2 := by gcongr
-      _ ≤ (q : ℚ) ^ e := pow_le_pow_right₀ (by linarith) he
-  rw [le_div_iff₀ (by positivity)]
-  have e1 : (2 : ℚ) ^ (a + 1) = 2 * (2 : ℚ) ^ a := by rw [pow_succ]; ring
-  rw [e1]
-  have a1 : (32 / 33 : ℚ) * (1 + (2 : ℚ) ^ a) ≤ (2 : ℚ) ^ a := by linarith
-  have a2 : (1000000 / 1000001 : ℚ) * (1 + (q : ℚ) ^ e) ≤ (q : ℚ) ^ e := by linarith
-  have a3 := mul_le_mul a1 a2 (by positivity) (by positivity)
-  linarith
-
 /-- For nonnegative `x i` with sum below one, `∏ (1 + x i) ≤ 1 / (1 - ∑ x i)`. -/
 lemma prod_one_add_le {ι : Type*} (s : Finset ι) (x : ι → ℚ) (hx : ∀ i ∈ s, 0 ≤ x i)
     (hs : ∑ i ∈ s, x i < 1) : (∏ i ∈ s, (1 + x i)) * (1 - ∑ i ∈ s, x i) ≤ 1 := by
@@ -118,97 +104,6 @@ lemma prod_one_add_le {ι : Type*} (s : Finset ι) (x : ι → ℚ) (hx : ∀ i 
     have ih' := ih hxs (by linarith)
     have hP : 0 ≤ ∏ i ∈ s, (1 + x i) := Finset.prod_nonneg (fun i hi => by linarith [hxs i hi])
     nlinarith [mul_nonneg hP (mul_nonneg hxa (add_nonneg hxa hsum))]
-
-set_option maxRecDepth 100000 in
-lemma primes_lt_512 : ∀ p < 512, p.Prime → p ≠ 2 → p % 3 ≠ 2 →
-    p = 3 ∨ p ∈ ({7, 13, 19, 31, 37, 43, 61, 67, 73, 79, 97, 103, 109, 127, 139, 151, 157, 163, 181, 193, 199, 211, 223, 229, 241, 271, 277, 283, 307, 313, 331, 337, 349, 367, 373, 379, 397, 409, 421, 433, 439, 457, 463, 487, 499} : Finset ℕ) := by
-  decide
-
-lemma small_in_L {q e a : ℕ} {S : Finset ℕ} (hq : q.Prime) (hq1000 : 1000 ≤ q)
-    (hS : ∀ p ∈ S, p.Prime ∧ p ≠ 2 ∧ p ≠ q) (hmod : ∀ p ∈ S, p % 3 ≠ 2)
-    (hE : (1 + 2 ^ a) * (1 + q ^ e) * ∏ p ∈ S, (1 + p) = 2 ^ (a + 1) * q ^ e * ∏ p ∈ S, p) :
-    ∀ p, p ∈ S → p < 512 → p = 3 ∨ p ∈ ({7, 13, 31, 61, 97, 103, 127, 181, 193, 223, 337, 433, 487} : Finset ℕ) := by
-  intro p
-  induction p using Nat.strong_induction_on with
-  | _ p ih =>
-  intro hp hlt
-  have hpp := (hS p hp).1
-  have hp2 := (hS p hp).2.1
-  have hp3 := hmod p hp
-  have hodd : p % 2 = 1 := by
-    rcases hpp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · exact h
-  have hall : ∀ r, r.Prime → r ≠ 2 → r ∣ 1 + p → r = 3 ∨ r ∈ ({7, 13, 31, 61, 97, 103, 127, 181, 193, 223, 337, 433, 487} : Finset ℕ) := by
-    intro r hr hr2 hd
-    have hrodd : r % 2 = 1 := by
-      rcases hr.eq_two_or_odd with h | h
-      · exact absurd h hr2
-      · exact h
-    obtain ⟨k, hk⟩ := hd
-    have hrle : r ≤ 1 + p := Nat.le_of_dvd (by omega) ⟨k, hk⟩
-    have hk2 : k ≠ 1 := by
-      intro h1; rw [h1, Nat.mul_one] at hk; omega
-    have hk0 : k ≠ 0 := by
-      intro h0; rw [h0, Nat.mul_zero] at hk; omega
-    have hrlt : r < p := by
-      have : 2 * r ≤ r * k := by
-        have : 2 ≤ k := by omega
-        calc 2 * r = r * 2 := by ring
-          _ ≤ r * k := Nat.mul_le_mul_left r this
-      have hr3 : 2 ≤ r := hr.two_le
-      omega
-    have hrS := closure_mem hq (fun p hp => (hS p hp).1) hE hp hr hr2 (by omega) ⟨k, hk⟩
-    exact ih r hrlt hrS (by omega)
-  rcases primes_lt_512 p hlt hpp hp2 hp3 with h | h
-  · left; exact h
-  simp only [Finset.mem_insert, Finset.mem_singleton] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · right; decide
-  · right; decide
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · right; decide
-  · exact absurd (hall 19 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 11 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · right; decide
-  · exact absurd (hall 17 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 37 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · right; decide
-  · right; decide
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · right; decide
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 19 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 79 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 41 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · right; decide
-  · right; decide
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 53 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · right; decide
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 11 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 17 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 139 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 71 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 11 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 157 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 83 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · right; decide
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 23 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 11 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 199 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 211 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · right; decide
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 229 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · exact absurd (hall 29 (by norm_num) (by norm_num) (by norm_num)) (by decide)
-  · right; decide
-  · exact absurd (hall 5 (by norm_num) (by norm_num) (by norm_num)) (by decide)
 
 lemma geomIco (x : ℚ) (hx0 : 0 ≤ x) (hx1 : x < 1) (m n : ℕ) :
     ∑ i ∈ Finset.Ico m n, x ^ i ≤ x ^ m / (1 - x) := by
@@ -240,70 +135,133 @@ lemma leaf_form {q p : ℕ} (hq2 : q ≠ 2)
   rw [Finset.prod_pair hq2.symm] at h
   exact h.symm
 
-lemma leaf_sum {q : ℕ} (hq1000 : 1000 ≤ q) (Lf : Finset ℕ) (hge : ∀ p ∈ Lf, 512 ≤ p)
-    (hform : ∀ p ∈ Lf, ∃ v k : ℕ, 1 ≤ v ∧ 1 + p = 2 ^ v * q ^ k) :
-    ∑ p ∈ Lf, (1 / (p : ℚ)) ≤ 1 / 256 + 2 / 999 := by
+
+/-- Potential inequality: charge every element of `I` to its child `c x`. -/
+lemma potential (Q I : Finset ℕ) (c : ℕ → ℕ) (hIQ : I ⊆ Q) (hcQ : ∀ x ∈ I, c x ∈ Q)
+    (hinj : Set.InjOn c (I : Set ℕ)) (hge : ∀ x ∈ I, 2 * c x ≤ 1 + x) (h2 : ∀ x ∈ Q, 2 ≤ x) :
+    ∑ x ∈ Q, (1 / (x : ℚ)) ≤ ∑ x ∈ Q \ I, (2 / ((x : ℚ) - 1)) := by
+  classical
+  have hCQ : I.image c ⊆ Q := by
+    intro y hy
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
+    exact hcQ x hx
+  have e1 := Finset.sum_sdiff (f := fun x : ℕ => (1 / (x : ℚ))) hCQ
+  have e2 : ∑ y ∈ I.image c, (1 / (y : ℚ)) = ∑ x ∈ I, (1 / ((c x : ℕ) : ℚ)) :=
+    Finset.sum_image (f := fun y : ℕ => (1 / (y : ℚ))) hinj
+  have e3 : ∑ y ∈ I.image c, (2 / ((y : ℚ) - 1)) = ∑ x ∈ I, (2 / (((c x : ℕ) : ℚ) - 1)) :=
+    Finset.sum_image (f := fun y : ℕ => (2 / ((y : ℚ) - 1))) hinj
+  have e4 := Finset.sum_sdiff (f := fun x : ℕ => (2 / ((x : ℚ) - 1))) hCQ
+  have e5 := Finset.sum_sdiff (f := fun x : ℕ => (2 / ((x : ℚ) - 1))) hIQ
+  have t1 : ∑ x ∈ I, (1 / ((c x : ℕ) : ℚ)) ≤
+      ∑ x ∈ I, (2 / (((c x : ℕ) : ℚ) - 1) - 2 / ((x : ℚ) - 1)) := by
+    apply Finset.sum_le_sum
+    intro x hx
+    have hc2 : (2 : ℚ) ≤ ((c x : ℕ) : ℚ) := by exact_mod_cast h2 (c x) (hcQ x hx)
+    have hx2 : (2 : ℚ) * ((c x : ℕ) : ℚ) ≤ 1 + (x : ℚ) := by exact_mod_cast hge x hx
+    have a : 2 / ((x : ℚ) - 1) ≤ 1 / (((c x : ℕ) : ℚ) - 1) := by
+      rw [div_le_div_iff₀ (by linarith) (by linarith)]; linarith
+    have b : 1 / ((c x : ℕ) : ℚ) ≤ 1 / (((c x : ℕ) : ℚ) - 1) :=
+      one_div_le_one_div_of_le (by linarith) (by linarith)
+    have d : 2 / (((c x : ℕ) : ℚ) - 1) = 1 / (((c x : ℕ) : ℚ) - 1) + 1 / (((c x : ℕ) : ℚ) - 1) := by
+      ring
+    linarith
+  have t2 : ∑ y ∈ Q \ I.image c, (1 / (y : ℚ)) ≤ ∑ y ∈ Q \ I.image c, (2 / ((y : ℚ) - 1)) := by
+    apply Finset.sum_le_sum
+    intro y hy
+    have hy2 : (2 : ℚ) ≤ (y : ℚ) := by exact_mod_cast h2 y (Finset.mem_sdiff.mp hy).1
+    rw [div_le_div_iff₀ (by linarith) (by linarith)]; linarith
+  rw [Finset.sum_sub_distrib] at t1
+  linarith
+
+lemma leaf_sum2 {q : ℕ} (hq : 29 ≤ q) (Lf : Finset ℕ)
+    (hform : ∀ x ∈ Lf, ∃ v k : ℕ, 1 ≤ v ∧ (k = 0 → 13 ≤ v) ∧ 1 + x = 2 ^ v * q ^ k) :
+    ∑ x ∈ Lf, (2 / ((x : ℚ) - 1)) ≤ 1 / 1024 + 29 / 392 := by
   classical
   choose! v k hvk using hform
   set V : ℕ := Lf.sup id + 2 with hV
-  have hqq : (1000 : ℚ) ≤ q := by exact_mod_cast hq1000
+  have hqq : (29 : ℚ) ≤ q := by exact_mod_cast hq
   have hq0 : (0 : ℚ) < q := by linarith
   have hple : ∀ p ∈ Lf, p ≤ Lf.sup id := fun p hp => Finset.le_sup (f := id) hp
   have hvV : ∀ p ∈ Lf, v p < V := by
     intro p hp
     have h1 : 2 ^ v p ≤ 1 + p := by
-      rw [(hvk p hp).2]; exact Nat.le_mul_of_pos_right _ (Nat.pow_pos (by omega))
+      rw [(hvk p hp).2.2]; exact Nat.le_mul_of_pos_right _ (Nat.pow_pos (by omega))
     have h2 : v p < 2 ^ v p := Nat.lt_two_pow_self
     have := hple p hp
     omega
   have hkV : ∀ p ∈ Lf, k p < V := by
     intro p hp
     have h1 : q ^ k p ≤ 1 + p := by
-      rw [(hvk p hp).2]; exact Nat.le_mul_of_pos_left _ (Nat.pow_pos (by norm_num))
+      rw [(hvk p hp).2.2]; exact Nat.le_mul_of_pos_left _ (Nat.pow_pos (by norm_num))
     have h2 : k p < q ^ k p := Nat.lt_pow_self (by omega)
     have := hple p hp
     omega
-  let h : ℕ × ℕ → ℚ := fun x => 2 * (1 / 2 : ℚ) ^ x.1 * (1 / (q : ℚ)) ^ x.2
-  have hh0 : ∀ x, 0 ≤ h x := fun x => by positivity
-  have hterm : ∀ p ∈ Lf, (1 / (p : ℚ)) ≤ h (v p, k p) := by
+  let h : ℕ × ℕ → ℚ := fun x =>
+    if x.2 = 0 then 4 * (1 / 2 : ℚ) ^ x.1
+    else 2 * (q : ℚ) / ((q : ℚ) - 1) * (1 / 2 : ℚ) ^ x.1 * (1 / (q : ℚ)) ^ x.2
+  have hh0 : ∀ x, 0 ≤ h x := by
+    intro x
+    simp only [h]
+    split_ifs
+    · positivity
+    · have : (0 : ℚ) < (q : ℚ) - 1 := by linarith
+      positivity
+  have hterm : ∀ p ∈ Lf, (2 / ((p : ℚ) - 1)) ≤ h (v p, k p) := by
     intro p hp
-    have hp512 : (512 : ℚ) ≤ p := by exact_mod_cast hge p hp
-    have he : ((1 + p : ℕ) : ℚ) = (2 : ℚ) ^ v p * (q : ℚ) ^ k p := by
-      have := congrArg (fun n : ℕ => (n : ℚ)) (hvk p hp).2
-      push_cast at this ⊢; exact this
-    have hval : h (v p, k p) = 2 / ((1 + p : ℕ) : ℚ) := by
-      rw [he]; simp only [h, one_div, inv_pow]; field_simp
-    rw [hval]; push_cast
-    rw [div_le_div_iff₀ (by linarith) (by linarith)]
-    linarith
+    obtain ⟨hv1, hk0, heq⟩ := hvk p hp
+    have he : (1 : ℚ) + (p : ℚ) = (2 : ℚ) ^ v p * (q : ℚ) ^ k p := by
+      have := congrArg (fun n : ℕ => (n : ℚ)) heq
+      push_cast at this; exact this
+    have hpm : (p : ℚ) - 1 = (2 : ℚ) ^ v p * (q : ℚ) ^ k p - 2 := by linarith
+    have h2v : (2 : ℚ) ≤ (2 : ℚ) ^ v p := by
+      calc (2 : ℚ) = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ v p := pow_le_pow_right₀ (by norm_num) hv1
+    by_cases hk : k p = 0
+    · have hv13 := hk0 hk
+      have h13 : (2 : ℚ) ^ 13 ≤ (2 : ℚ) ^ v p := pow_le_pow_right₀ (by norm_num) hv13
+      simp only [h, hk, if_true]
+      rw [hpm, hk, pow_zero, mul_one, one_div, inv_pow, ← div_eq_mul_inv,
+        div_le_div_iff₀ (by norm_num at h13; linarith) (by positivity)]
+      norm_num at h13
+      linarith
+    · have hk1 : 1 ≤ k p := by omega
+      have hqk : (q : ℚ) ≤ (q : ℚ) ^ k p := by
+        calc (q : ℚ) = (q : ℚ) ^ 1 := by ring
+          _ ≤ (q : ℚ) ^ k p := pow_le_pow_right₀ (by linarith) hk1
+      have hN : 2 * (q : ℚ) ≤ (2 : ℚ) ^ v p * (q : ℚ) ^ k p := by
+        have := mul_le_mul h2v hqk (by linarith) (by positivity)
+        linarith
+      simp only [h, hk, if_false]
+      have hval : 2 * (q : ℚ) / ((q : ℚ) - 1) * (1 / 2 : ℚ) ^ v p * (1 / (q : ℚ)) ^ k p =
+          2 * (q : ℚ) / (((q : ℚ) - 1) * ((2 : ℚ) ^ v p * (q : ℚ) ^ k p)) := by
+        rw [one_div, one_div, inv_pow, inv_pow]
+        have : (0 : ℚ) < (q : ℚ) - 1 := by linarith
+        field_simp
+      rw [hval, hpm, div_le_div_iff₀ (by linarith) (by
+        have : (0 : ℚ) < (q : ℚ) - 1 := by linarith
+        positivity)]
+      nlinarith
   have hinj : Set.InjOn (fun p => (v p, k p)) (Lf : Set ℕ) := by
     intro p hp p' hp' heq
     have e1 : v p = v p' := congrArg Prod.fst heq
     have e2 : k p = k p' := congrArg Prod.snd heq
-    have a1 := (hvk p hp).2
-    have a2 := (hvk p' hp').2
+    have a1 := (hvk p hp).2.2
+    have a2 := (hvk p' hp').2.2
     rw [e1, e2] at a1
     omega
-  set B1 : Finset (ℕ × ℕ) := Finset.Ico 10 V ×ˢ ({0} : Finset ℕ) with hB1
+  set B1 : Finset (ℕ × ℕ) := Finset.Ico 13 V ×ˢ ({0} : Finset ℕ) with hB1
   set B2 : Finset (ℕ × ℕ) := Finset.Ico 1 V ×ˢ Finset.Ico 1 V with hB2
   have hsub : Lf.image (fun p => (v p, k p)) ⊆ B1 ∪ B2 := by
     intro x hx
     obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
-    have hv1 := (hvk p hp).1
-    have hveq := (hvk p hp).2
+    obtain ⟨hv1, hk0, -⟩ := hvk p hp
     have hvlt := hvV p hp
     have hklt := hkV p hp
     rw [Finset.mem_union]
-    by_cases hk0 : k p = 0
+    by_cases hk : k p = 0
     · left
       rw [hB1, Finset.mem_product, Finset.mem_Ico, Finset.mem_singleton]
-      refine ⟨⟨?_, hvlt⟩, hk0⟩
-      by_contra hlt
-      have hv9 : v p ≤ 9 := by omega
-      have : 2 ^ v p ≤ 2 ^ 9 := Nat.pow_le_pow_right (by norm_num) hv9
-      rw [hk0, pow_zero, Nat.mul_one] at hveq
-      have := hge p hp
-      omega
+      exact ⟨⟨hk0 hk, hvlt⟩, hk⟩
     · right
       rw [hB2, Finset.mem_product, Finset.mem_Ico, Finset.mem_Ico]
       exact ⟨⟨hv1, hvlt⟩, by omega, hklt⟩
@@ -314,79 +272,152 @@ lemma leaf_sum {q : ℕ} (hq1000 : 1000 ≤ q) (Lf : Finset ℕ) (hge : ∀ p �
     simp only [hB2, Finset.mem_product, Finset.mem_Ico] at h2
     omega
   have hx2 : (1 / (q : ℚ)) < 1 := by rw [div_lt_one hq0]; linarith
-  have s1 : ∑ x ∈ B1, h x ≤ 1 / 256 := by
+  have s1 : ∑ x ∈ B1, h x ≤ 1 / 1024 := by
     rw [hB1, Finset.sum_product]
-    have : ∀ a ∈ Finset.Ico 10 V, ∑ b ∈ ({0} : Finset ℕ), h (a, b) = 2 * (1 / 2 : ℚ) ^ a := by
+    have : ∀ a ∈ Finset.Ico 13 V, ∑ b ∈ ({0} : Finset ℕ), h (a, b) = 4 * (1 / 2 : ℚ) ^ a := by
       intro a _; simp [h]
     rw [Finset.sum_congr rfl this, ← Finset.mul_sum]
-    have g := geomIco (1 / 2 : ℚ) (by norm_num) (by norm_num) 10 V
+    have g := geomIco (1 / 2 : ℚ) (by norm_num) (by norm_num) 13 V
     norm_num at g ⊢
     linarith
-  have s2 : ∑ x ∈ B2, h x ≤ 2 / 999 := by
+  have s2 : ∑ x ∈ B2, h x ≤ 29 / 392 := by
     rw [hB2, Finset.sum_product]
     have : ∀ a ∈ Finset.Ico 1 V, ∑ b ∈ Finset.Ico 1 V, h (a, b) =
-        2 * (1 / 2 : ℚ) ^ a * ∑ b ∈ Finset.Ico 1 V, (1 / (q : ℚ)) ^ b := by
-      intro a _; simp only [h]; rw [Finset.mul_sum]
+        2 * (q : ℚ) / ((q : ℚ) - 1) * (1 / 2 : ℚ) ^ a * ∑ b ∈ Finset.Ico 1 V, (1 / (q : ℚ)) ^ b := by
+      intro a _
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro b hb
+      have hb1 : b ≠ 0 := by have := (Finset.mem_Ico.mp hb).1; omega
+      simp only [h, hb1, if_false]
     rw [Finset.sum_congr rfl this, ← Finset.sum_mul]
     have g1 := geomIco (1 / 2 : ℚ) (by norm_num) (by norm_num) 1 V
     have g2 := geomIco (1 / (q : ℚ)) (by positivity) hx2 1 V
-    have g1' : ∑ a ∈ Finset.Ico 1 V, 2 * (1 / 2 : ℚ) ^ a ≤ 2 := by
-      rw [← Finset.mul_sum]; norm_num at g1 ⊢; linarith
-    have g2' : ∑ b ∈ Finset.Ico 1 V, (1 / (q : ℚ)) ^ b ≤ 1 / 999 := by
+    have hq1 : (0 : ℚ) < (q : ℚ) - 1 := by linarith
+    have g1' : ∑ a ∈ Finset.Ico 1 V, 2 * (q : ℚ) / ((q : ℚ) - 1) * (1 / 2 : ℚ) ^ a ≤
+        2 * (q : ℚ) / ((q : ℚ) - 1) := by
+      rw [← Finset.mul_sum]
+      have : ∑ a ∈ Finset.Ico 1 V, (1 / 2 : ℚ) ^ a ≤ 1 := by norm_num at g1 ⊢; linarith
+      have hpos : (0 : ℚ) ≤ 2 * (q : ℚ) / ((q : ℚ) - 1) := by positivity
+      nlinarith
+    have g2' : ∑ b ∈ Finset.Ico 1 V, (1 / (q : ℚ)) ^ b ≤ 1 / ((q : ℚ) - 1) := by
       refine le_trans g2 ?_
-      rw [pow_one, div_le_div_iff₀ (by linarith [hx2]) (by norm_num)]
+      rw [pow_one, div_le_div_iff₀ (by linarith [hx2]) hq1]
       have : (1 / (q : ℚ)) * q = 1 := by field_simp
       nlinarith
-    have n1 : 0 ≤ ∑ a ∈ Finset.Ico 1 V, 2 * (1 / 2 : ℚ) ^ a :=
+    have n1 : 0 ≤ ∑ a ∈ Finset.Ico 1 V, 2 * (q : ℚ) / ((q : ℚ) - 1) * (1 / 2 : ℚ) ^ a :=
       Finset.sum_nonneg (fun a _ => by positivity)
     have n2 : 0 ≤ ∑ b ∈ Finset.Ico 1 V, (1 / (q : ℚ)) ^ b :=
       Finset.sum_nonneg (fun b _ => by positivity)
-    calc (∑ a ∈ Finset.Ico 1 V, 2 * (1 / 2 : ℚ) ^ a) * ∑ b ∈ Finset.Ico 1 V, (1 / (q : ℚ)) ^ b
-        ≤ 2 * (1 / 999) := mul_le_mul g1' g2' n2 (by norm_num)
-      _ = 2 / 999 := by norm_num
-  calc ∑ p ∈ Lf, (1 / (p : ℚ)) ≤ ∑ p ∈ Lf, h (v p, k p) := Finset.sum_le_sum hterm
+    have hfin : 2 * (q : ℚ) / ((q : ℚ) - 1) * (1 / ((q : ℚ) - 1)) ≤ 29 / 392 := by
+      rw [div_mul_div_comm, mul_one, div_le_div_iff₀ (by positivity) (by norm_num)]
+      nlinarith [mul_nonneg (sub_nonneg.mpr hqq) (by linarith : (0 : ℚ) ≤ 29 * (q : ℚ) - 1)]
+    calc (∑ a ∈ Finset.Ico 1 V, 2 * (q : ℚ) / ((q : ℚ) - 1) * (1 / 2 : ℚ) ^ a) *
+          ∑ b ∈ Finset.Ico 1 V, (1 / (q : ℚ)) ^ b
+        ≤ 2 * (q : ℚ) / ((q : ℚ) - 1) * (1 / ((q : ℚ) - 1)) :=
+          mul_le_mul g1' g2' n2 (by positivity)
+      _ ≤ 29 / 392 := hfin
+  calc ∑ p ∈ Lf, (2 / ((p : ℚ) - 1)) ≤ ∑ p ∈ Lf, h (v p, k p) := Finset.sum_le_sum hterm
     _ = ∑ x ∈ Lf.image (fun p => (v p, k p)), h x := (Finset.sum_image hinj).symm
     _ ≤ ∑ x ∈ B1 ∪ B2, h x := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun x _ _ => hh0 x)
     _ = ∑ x ∈ B1, h x + ∑ x ∈ B2, h x := Finset.sum_union hdisj
-    _ ≤ 1 / 256 + 2 / 999 := add_le_add s1 s2
+    _ ≤ 1 / 1024 + 29 / 392 := add_le_add s1 s2
 
-lemma prod_le_of_subset {A B : Finset ℕ} (h : A ⊆ B) (f : ℕ → ℚ) (h1 : ∀ p ∈ B, 1 ≤ f p) :
-    ∏ p ∈ A, f p ≤ ∏ p ∈ B, f p := by
-  classical
-  rw [← Finset.prod_sdiff h]
-  have hA : 0 ≤ ∏ p ∈ A, f p := Finset.prod_nonneg (fun p hp => by linarith [h1 p (h hp)])
-  have hD : 1 ≤ ∏ p ∈ B \ A, f p := by
-    apply Finset.prod_induction _ (fun x => 1 ≤ x)
-      (fun a b ha hb => one_le_mul_of_one_le_of_one_le ha hb) le_rfl
-    intro p hp; exact h1 p (Finset.mem_sdiff.mp hp).1
-  nlinarith
+lemma ratio_lower29 {q e a : ℕ} (hq : 29 ≤ q) (he : 2 ≤ e) (ha : 5 ≤ a) :
+    (2 : ℚ) * (32 / 33) * (841 / 842) ≤
+      ((2 : ℚ) ^ (a + 1) * (q : ℚ) ^ e) / ((1 + (2 : ℚ) ^ a) * (1 + (q : ℚ) ^ e)) := by
+  have hx : (32 : ℚ) ≤ (2 : ℚ) ^ a := by
+    have h := pow_le_pow_right₀ (by norm_num : (1 : ℚ) ≤ 2) ha
+    norm_num at h; exact h
+  have hq1 : (29 : ℚ) ≤ q := by exact_mod_cast hq
+  have hy : (841 : ℚ) ≤ (q : ℚ) ^ e := by
+    calc (841 : ℚ) = 29 ^ 2 := by norm_num
+      _ ≤ (q : ℚ) ^ 2 := by gcongr
+      _ ≤ (q : ℚ) ^ e := pow_le_pow_right₀ (by linarith) he
+  rw [le_div_iff₀ (by positivity)]
+  have e1 : (2 : ℚ) ^ (a + 1) = 2 * (2 : ℚ) ^ a := by rw [pow_succ]; ring
+  rw [e1]
+  have a1 : (32 / 33 : ℚ) * (1 + (2 : ℚ) ^ a) ≤ (2 : ℚ) ^ a := by linarith
+  have a2 : (841 / 842 : ℚ) * (1 + (q : ℚ) ^ e) ≤ (q : ℚ) ^ e := by linarith
+  have a3 := mul_le_mul a1 a2 (by positivity) (by positivity)
+  linarith
 
-lemma tail_bound {q e a : ℕ} {S : Finset ℕ} (hq : q.Prime) (hq1000 : 1000 ≤ q)
-    (hS : ∀ p ∈ S, p.Prime ∧ p ≠ 2 ∧ p ≠ q) (hmod : ∀ p ∈ S, p % 3 ≠ 2)
+lemma finish (PQ XQ U1 U2 U3 w1 w2 w3 u1 u2 u3 : ℚ) (hPQ0 : 0 ≤ PQ) (hPX : PQ * (1 - XQ) ≤ 1)
+    (hX : XQ ≤ 1 / 1024 + 29 / 392 + (U1 + U2 + U3)) (h1 : U1 ≤ u1) (h2 : U2 ≤ u2) (h3 : U3 ≤ u3)
+    (hw : 0 ≤ w1 * w2 * w3)
+    (hl : (2 : ℚ) * (32 / 33) * (841 / 842) ≤ 4 / 3 * (w1 * w2 * w3) * PQ)
+    (hnum : 4 / 3 * (w1 * w2 * w3) <
+      (2 : ℚ) * (32 / 33) * (841 / 842) * (1 - (1 / 1024 + 29 / 392) - u1 - u2 - u3)) : False := by
+  have hD : 0 < 1 - (1 / 1024 + 29 / 392) - u1 - u2 - u3 := by
+    by_contra hcon
+    have hcon' : 1 - (1 / 1024 + 29 / 392) - u1 - u2 - u3 ≤ 0 := not_lt.mp hcon
+    have : (2 : ℚ) * (32 / 33) * (841 / 842) * (1 - (1 / 1024 + 29 / 392) - u1 - u2 - u3) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (by norm_num) hcon'
+    linarith
+  have h4 : PQ * (1 - (1 / 1024 + 29 / 392) - u1 - u2 - u3) ≤ 1 := by
+    have : PQ * (1 - (1 / 1024 + 29 / 392) - u1 - u2 - u3) ≤ PQ * (1 - XQ) :=
+      mul_le_mul_of_nonneg_left (by linarith) hPQ0
+    linarith
+  have h5 := mul_le_mul_of_nonneg_right hl hD.le
+  have h6 : 4 / 3 * (w1 * w2 * w3) * PQ * (1 - (1 / 1024 + 29 / 392) - u1 - u2 - u3) ≤
+      4 / 3 * (w1 * w2 * w3) := by
+    have := mul_le_mul_of_nonneg_left h4 (by positivity : (0 : ℚ) ≤ 4 / 3 * (w1 * w2 * w3))
+    linarith
+  linarith
+
+/-- A sum over a set with at most one element, all of whose elements are at least `LB`. -/
+lemma fiber_le (F : Finset ℕ) (LB : ℕ) (hLB : 2 ≤ LB) (hcard : ∀ x ∈ F, ∀ y ∈ F, x = y)
+    (hge : ∀ x ∈ F, LB ≤ x) : ∑ x ∈ F, (2 / ((x : ℚ) - 1)) ≤ 2 / ((LB : ℚ) - 1) := by
+  have hL : (2 : ℚ) ≤ (LB : ℚ) := by exact_mod_cast hLB
+  rcases F.eq_empty_or_nonempty with h | ⟨x, hx⟩
+  · rw [h, Finset.sum_empty]; apply div_nonneg <;> linarith
+  · have hF : F = {x} := Finset.eq_singleton_iff_unique_mem.mpr ⟨hx, fun y hy => hcard y hy x hx⟩
+    rw [hF, Finset.sum_singleton]
+    have : (LB : ℚ) ≤ (x : ℚ) := by exact_mod_cast hge x hx
+    rw [div_le_div_iff₀ (by linarith) (by linarith)]
+    linarith
+
+set_option maxHeartbeats 1600000 in
+theorem no_solution29 {q e a : ℕ} {S : Finset ℕ} (hq : q.Prime) (hq29 : 29 ≤ q)
+    (hqA : q ∉ ({31, 61, 103, 127, 487, 823} : Finset ℕ)) (he : 2 ≤ e) (ha : 5 ≤ a)
+    (hS : ∀ p ∈ S, p.Prime ∧ p ≠ 2 ∧ p ≠ q) (h3S : 3 ∈ S) (hmod : ∀ p ∈ S, p % 3 ≠ 2)
     (hE : (1 + 2 ^ a) * (1 + q ^ e) * ∏ p ∈ S, (1 + p) = 2 ^ (a + 1) * q ^ e * ∏ p ∈ S, p) :
-    ∑ p ∈ S.filter (fun p => 512 ≤ p), (1 / (p : ℚ)) ≤
-      (13 / 512 + 1 / 256 + 2 / 999) * (1023 / 511) := by
+    False := by
   classical
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hqA
+  obtain ⟨hq31, hq61, hq103, hq127, hq487, hq823⟩ := hqA
   have hSp : ∀ p ∈ S, p.Prime := fun p hp => (hS p hp).1
   have hoddS : ∀ p ∈ S, p % 2 = 1 := by
     intro p hp
     rcases (hSp p hp).eq_two_or_odd with h | h
     · exact absurd h (hS p hp).2.1
     · exact h
-  set T := S.filter (fun p => 512 ≤ p) with hT
+  have hm1 : ∀ p ∈ S, p ≠ 3 → p % 3 = 1 := by
+    intro p hp hp3
+    have h2 := hmod p hp
+    have h0 : p % 3 ≠ 0 := by
+      intro h0
+      have hd : 3 ∣ p := Nat.dvd_of_mod_eq_zero h0
+      exact hp3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three (hSp p hp)).mp hd).symm
+    omega
   let Int : ℕ → Prop := fun p => ∃ r, r.Prime ∧ r ≠ 2 ∧ r ≠ q ∧ r ∣ 1 + p
   let c : ℕ → ℕ := fun p => if h : Int p then Nat.find h else 0
   have hc : ∀ p, Int p → (c p).Prime ∧ c p ≠ 2 ∧ c p ≠ q ∧ c p ∣ 1 + p := by
     intro p h
     have : c p = Nat.find h := by simp only [c, dif_pos h]
     rw [this]; exact Nat.find_spec h
-  have hTS : ∀ p ∈ T, p ∈ S ∧ 512 ≤ p := fun p hp => Finset.mem_filter.mp hp
-  have hcS : ∀ p ∈ T, Int p → c p ∈ S := fun p hp h =>
-    closure_mem hq hSp hE (hTS p hp).1 (hc p h).1 (hc p h).2.1 (hc p h).2.2.1 (hc p h).2.2.2
-  have hc2 : ∀ p ∈ T, Int p → 2 * c p ≤ 1 + p := by
+  have hcS : ∀ p ∈ S, Int p → c p ∈ S := fun p hp h =>
+    closure_mem hq hSp hE hp (hc p h).1 (hc p h).2.1 (hc p h).2.2.1 (hc p h).2.2.2
+  have hc3 : ∀ p ∈ S, Int p → c p ≠ 3 := by
+    intro p hp h h3
+    have hd := (hc p h).2.2.2
+    rw [h3] at hd
+    have := hmod p hp
+    omega
+  have hc2 : ∀ p ∈ S, Int p → 2 * c p ≤ 1 + p := by
     intro p hp h
     obtain ⟨hcp, hcne2, -, k, hk⟩ := hc p h
-    have hpodd := hoddS p (hTS p hp).1
+    have hpodd := hoddS p hp
     have hcodd : c p % 2 = 1 := by
       rcases hcp.eq_two_or_odd with h' | h'
       · exact absurd h' hcne2
@@ -399,161 +430,364 @@ lemma tail_bound {q e a : ℕ} {S : Finset ℕ} (hq : q.Prime) (hq1000 : 1000 �
     calc 2 * c p = c p * 2 := by ring
       _ ≤ c p * k := Nat.mul_le_mul_left _ hk2
       _ = 1 + p := hk.symm
-  have hcinj : ∀ p ∈ T, ∀ p' ∈ T, Int p → Int p' → c p = c p' → p = p' := by
+  have hcinj : ∀ p ∈ S, ∀ p' ∈ S, Int p → Int p' → c p = c p' → p = p' := by
     intro p hp p' hp' h h' heq
-    exact single_supplier hq hSp hE (hTS p hp).1 (hTS p' hp').1 (hc p h).1 (hc p h).2.1
+    exact single_supplier hq hSp hE hp hp' (hc p h).1 (hc p h).2.1
       (hc p h).2.2.1 (hc p h).2.2.2 (heq ▸ (hc p' h').2.2.2)
-  set X := ∑ p ∈ T, (1 / (p : ℚ)) with hX
-  have hsplit : ∑ p ∈ T.filter Int, (1 / (p : ℚ)) + ∑ p ∈ T.filter (fun p => ¬ Int p), (1 / (p : ℚ))
-      = X := Finset.sum_filter_add_sum_filter_not T Int _
-  have hleaf : ∑ p ∈ T.filter (fun p => ¬ Int p), (1 / (p : ℚ)) ≤ 1 / 256 + 2 / 999 := by
-    apply leaf_sum hq1000
-    · intro p hp; exact (hTS p (Finset.mem_filter.mp hp).1).2
-    · intro p hp
-      obtain ⟨hpT, hnI⟩ := Finset.mem_filter.mp hp
-      have hq2 : q ≠ 2 := by omega
-      have hall : ∀ r, r.Prime → r ∣ 1 + p → r = 2 ∨ r = q := by
-        intro r hr hd
-        by_contra hcon
-        have hcon' := not_or.mp hcon
-        exact hnI ⟨r, hr, hcon'.1, hcon'.2, hd⟩
-      have hpodd := hoddS p (hTS p hpT).1
-      have h2 : 2 ∣ 1 + p := by omega
-      exact ⟨(1 + p).factorization 2, (1 + p).factorization q,
-        Nat.Prime.factorization_pos_of_dvd Nat.prime_two (by omega) h2, leaf_form hq2 hall⟩
-  set Ti := T.filter Int with hTi
-  have hsplit2 : ∑ p ∈ Ti.filter (fun p => c p < 512), (1 / (p : ℚ)) +
-      ∑ p ∈ Ti.filter (fun p => ¬ c p < 512), (1 / (p : ℚ)) = ∑ p ∈ Ti, (1 / (p : ℚ)) :=
-    Finset.sum_filter_add_sum_filter_not Ti _ _
-  have hTi_mem : ∀ p ∈ Ti, p ∈ T ∧ Int p := fun p hp => Finset.mem_filter.mp hp
-  have hsmall : ∑ p ∈ Ti.filter (fun p => c p < 512), (1 / (p : ℚ)) ≤ 13 / 512 := by
-    have hcard : (Ti.filter (fun p => c p < 512)).card ≤
-        ({7, 13, 31, 61, 97, 103, 127, 181, 193, 223, 337, 433, 487} : Finset ℕ).card := by
-      apply Finset.card_le_card_of_injOn c
-      · intro p hp
-        obtain ⟨hpTi, hlt⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hp)
-        obtain ⟨hpT, hI⟩ := hTi_mem p hpTi
-        rcases small_in_L hq hq1000 hS hmod hE (c p) (hcS p hpT hI) hlt with h3 | hL
-        · exfalso
-          have hd := (hc p hI).2.2.2
-          rw [h3] at hd
-          have := hmod p (hTS p hpT).1
-          omega
-        · exact Finset.mem_coe.mpr hL
-      · intro p hp p' hp' heq
-        obtain ⟨hpTi, -⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hp)
-        obtain ⟨hpTi', -⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hp')
-        exact hcinj p (hTi_mem p hpTi).1 p' (hTi_mem p' hpTi').1 (hTi_mem p hpTi).2
-          (hTi_mem p' hpTi').2 heq
-    have hcard' : ((Ti.filter (fun p => c p < 512)).card : ℚ) ≤ 13 := by
-      have : (Ti.filter (fun p => c p < 512)).card ≤ 13 := le_trans hcard (by decide)
-      exact_mod_cast this
-    have hterm : ∀ p ∈ Ti.filter (fun p => c p < 512), (1 / (p : ℚ)) ≤ 1 / 512 := by
-      intro p hp
-      have h512 := (hTS p (hTi_mem p (Finset.mem_filter.mp hp).1).1).2
-      have : (512 : ℚ) ≤ p := by exact_mod_cast h512
-      rw [div_le_div_iff₀ (by linarith) (by norm_num)]
+  -- the partition of S
+  set A : Finset ℕ := ({7, 13, 31, 61, 103, 127, 487, 823} : Finset ℕ) with hA
+  set Q : Finset ℕ := S.filter (fun p => p ≠ 3 ∧ p ∉ A) with hQ
+  have hQmem : ∀ x, x ∈ Q ↔ x ∈ S ∧ x ≠ 3 ∧ x ∉ A := fun x => by
+    rw [hQ, Finset.mem_filter]
+  set I : Finset ℕ := Q.filter (fun x => Int x ∧ c x ∈ Q) with hI
+  have hpot := potential Q I c (Finset.filter_subset _ _)
+    (fun x hx => (Finset.mem_filter.mp hx).2.2)
+    (by
+      intro x hx y hy heq
+      have hx' := Finset.mem_filter.mp (Finset.mem_coe.mp hx)
+      have hy' := Finset.mem_filter.mp (Finset.mem_coe.mp hy)
+      exact hcinj x ((hQmem x).mp hx'.1).1 y ((hQmem y).mp hy'.1).1 hx'.2.1 hy'.2.1 heq)
+    (fun x hx => by
+      have hx' := Finset.mem_filter.mp hx
+      exact hc2 x ((hQmem x).mp hx'.1).1 hx'.2.1)
+    (fun x hx => (hSp x ((hQmem x).mp hx).1).two_le)
+  -- split the remaining set into leaves and parents of elements of A
+  set QL : Finset ℕ := (Q \ I).filter (fun x => ¬ Int x) with hQL
+  set QA : Finset ℕ := (Q \ I).filter (fun x => Int x) with hQAd
+  have hsplit : ∑ x ∈ QA, (2 / ((x : ℚ) - 1)) + ∑ x ∈ QL, (2 / ((x : ℚ) - 1)) =
+      ∑ x ∈ Q \ I, (2 / ((x : ℚ) - 1)) := Finset.sum_filter_add_sum_filter_not (Q \ I) Int _
+  have hQLmem : ∀ x ∈ QL, x ∈ S ∧ x ≠ 3 ∧ x ∉ A ∧ ¬ Int x := by
+    intro x hx
+    obtain ⟨hxQI, hnI⟩ := Finset.mem_filter.mp hx
+    have hxQ := (Finset.mem_sdiff.mp hxQI).1
+    exact ⟨((hQmem x).mp hxQ).1, ((hQmem x).mp hxQ).2.1, ((hQmem x).mp hxQ).2.2, hnI⟩
+  have hQAmem : ∀ x ∈ QA, x ∈ S ∧ x ≠ 3 ∧ x ∉ A ∧ Int x ∧ c x ∈ A := by
+    intro x hx
+    obtain ⟨hxQI, hI'⟩ := Finset.mem_filter.mp hx
+    obtain ⟨hxQ, hxnI⟩ := Finset.mem_sdiff.mp hxQI
+    have hxS := ((hQmem x).mp hxQ).1
+    refine ⟨hxS, ((hQmem x).mp hxQ).2.1, ((hQmem x).mp hxQ).2.2, hI', ?_⟩
+    by_contra hcA
+    apply hxnI
+    rw [hI, Finset.mem_filter]
+    exact ⟨hxQ, hI', (hQmem (c x)).mpr ⟨hcS x hxS hI', hc3 x hxS hI', hcA⟩⟩
+  have hq2 : q ≠ 2 := by omega
+  have hleaf : ∑ x ∈ QL, (2 / ((x : ℚ) - 1)) ≤ 1 / 1024 + 29 / 392 := by
+    apply leaf_sum2 hq29
+    intro x hx
+    obtain ⟨hxS, hx3, hxA, hnI⟩ := hQLmem x hx
+    have hall : ∀ r, r.Prime → r ∣ 1 + x → r = 2 ∨ r = q := by
+      intro r hr hd
+      by_contra hcon
+      have hcon' := not_or.mp hcon
+      exact hnI ⟨r, hr, hcon'.1, hcon'.2, hd⟩
+    have hxodd := hoddS x hxS
+    have h2 : 2 ∣ 1 + x := by omega
+    have hform := leaf_form hq2 hall
+    refine ⟨(1 + x).factorization 2, (1 + x).factorization q,
+      Nat.Prime.factorization_pos_of_dvd Nat.prime_two (by omega) h2, ?_, hform⟩
+    intro hk
+    rw [hk, pow_zero, Nat.mul_one] at hform
+    by_contra hlt
+    have hv12 : (1 + x).factorization 2 ≤ 12 := by omega
+    have hxp := hSp x hxS
+    have hmem : x ∈ ({0, 1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095} : Finset ℕ) := by
+      generalize (1 + x).factorization 2 = v at hform hv12
+      interval_cases v <;> simp at hform <;> simp <;> omega
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+    rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact absurd hxp (by norm_num)
+    · exact absurd hxp (by norm_num)
+    · exact hx3 rfl
+    · exact hxA (by decide)
+    · exact absurd hxp (by norm_num)
+    · exact hxA (by decide)
+    · exact absurd hxp (by norm_num)
+    · exact hxA (by decide)
+    · exact absurd hxp (by norm_num)
+    · exact absurd hxp (by norm_num)
+    · exact absurd hxp (by norm_num)
+    · exact absurd hxp (by norm_num)
+    · exact absurd hxp (by norm_num)
+  -- fibres over the elements of A
+  have hfib : ∑ a ∈ A, ∑ x ∈ QA.filter (fun x => c x = a), (2 / ((x : ℚ) - 1)) =
+      ∑ x ∈ QA, (2 / ((x : ℚ) - 1)) :=
+    Finset.sum_fiberwise_of_maps_to (fun x hx => (hQAmem x hx).2.2.2.2) _
+  have hfibmem : ∀ a x, x ∈ QA.filter (fun x => c x = a) →
+      x ∈ S ∧ x ∉ A ∧ x % 3 = 1 ∧ x % 2 = 1 ∧ x.Prime ∧ a ∣ 1 + x ∧ Int x ∧ c x = a := by
+    intro a x hx
+    obtain ⟨hxQA, hca⟩ := Finset.mem_filter.mp hx
+    obtain ⟨hxS, hx3, hxA, hI', -⟩ := hQAmem x hxQA
+    exact ⟨hxS, hxA, hm1 x hxS hx3, hoddS x hxS, hSp x hxS, hca ▸ (hc x hI').2.2.2, hI', hca⟩
+  have hfibone : ∀ a, ∀ x ∈ QA.filter (fun x => c x = a), ∀ y ∈ QA.filter (fun x => c x = a),
+      x = y := by
+    intro a x hx y hy
+    obtain ⟨hxS, -, -, -, -, -, hIx, hcx⟩ := hfibmem a x hx
+    obtain ⟨hyS, -, -, -, -, -, hIy, hcy⟩ := hfibmem a y hy
+    exact hcinj x hxS y hyS hIx hIy (hcx.trans hcy.symm)
+  have hfibS : ∀ a, a ∉ S → QA.filter (fun x => c x = a) = ∅ := by
+    intro a haS
+    rw [Finset.eq_empty_iff_forall_notMem]
+    intro x hx
+    obtain ⟨hxS, -, -, -, -, -, hIx, hcx⟩ := hfibmem a x hx
+    exact haS (hcx ▸ hcS x hxS hIx)
+  have hfibnext : ∀ a n : ℕ, a.Prime → a ≠ 2 → a ≠ q → n ∈ S → n ∈ A → a ∣ 1 + n →
+      QA.filter (fun x => c x = a) = ∅ := by
+    intro a n hap ha2 haq hnS hnA hdn
+    rw [Finset.eq_empty_iff_forall_notMem]
+    intro x hx
+    obtain ⟨hxS, hxA, -, -, -, hdx, -, -⟩ := hfibmem a x hx
+    have := single_supplier hq hSp hE hxS hnS hap ha2 haq hdx hdn
+    exact hxA (this ▸ hnA)
+  set F : ℕ → ℚ := fun a => ∑ x ∈ QA.filter (fun x => c x = a), (2 / ((x : ℚ) - 1)) with hF
+  have hF0 : ∀ a, QA.filter (fun x => c x = a) = ∅ → F a = 0 := by
+    intro a h; simp only [hF, h, Finset.sum_empty]
+  have hFnn : ∀ a, 0 ≤ F a := by
+    intro a
+    apply Finset.sum_nonneg
+    intro x hx
+    obtain ⟨hxS, -, -, -, hxp, -, -, -⟩ := hfibmem a x hx
+    have : (2 : ℚ) ≤ (x : ℚ) := by exact_mod_cast hxp.two_le
+    apply div_nonneg <;> linarith
+  have hF7 : F 7 ≤ 2 / ((97 : ℕ) - 1 : ℚ) := by
+    apply fiber_le _ 97 (by norm_num) (hfibone 7)
+    intro x hx
+    obtain ⟨-, hxA, h3, h2, hxp, hd, -, -⟩ := hfibmem 7 x hx
+    by_contra hlt
+    have : x = 13 ∨ x = 55 := by omega
+    rcases this with rfl | rfl
+    · exact hxA (by decide)
+    · exact absurd hxp (by norm_num)
+  have hF13 : F 13 ≤ 2 / ((181 : ℕ) - 1 : ℚ) := by
+    apply fiber_le _ 181 (by norm_num) (hfibone 13)
+    intro x hx
+    obtain ⟨-, hxA, h3, h2, hxp, hd, -, -⟩ := hfibmem 13 x hx
+    by_contra hlt
+    have : x = 25 ∨ x = 103 := by omega
+    rcases this with rfl | rfl
+    · exact absurd hxp (by norm_num)
+    · exact hxA (by decide)
+  have hF103 : F 103 ≤ 2 / ((1441 : ℕ) - 1 : ℚ) := by
+    apply fiber_le _ 1441 (by norm_num) (hfibone 103)
+    intro x hx
+    obtain ⟨-, hxA, h3, h2, hxp, hd, -, -⟩ := hfibmem 103 x hx
+    by_contra hlt
+    have : x = 205 ∨ x = 823 := by omega
+    rcases this with rfl | rfl
+    · exact absurd hxp (by norm_num)
+    · exact hxA (by decide)
+  have hF823 : F 823 ≤ 2 / ((6583 : ℕ) - 1 : ℚ) := by
+    apply fiber_le _ 6583 (by norm_num) (hfibone 823)
+    intro x hx
+    obtain ⟨-, hxA, h3, h2, hxp, hd, -, -⟩ := hfibmem 823 x hx
+    by_contra hlt
+    have : x = 1645 := by omega
+    rw [this] at hxp
+    exact absurd hxp (by norm_num)
+  have hF31 : F 31 ≤ 2 / ((433 : ℕ) - 1 : ℚ) := by
+    apply fiber_le _ 433 (by norm_num) (hfibone 31)
+    intro x hx
+    obtain ⟨-, hxA, h3, h2, hxp, hd, -, -⟩ := hfibmem 31 x hx
+    by_contra hlt
+    have : x = 61 ∨ x = 247 := by omega
+    rcases this with rfl | rfl
+    · exact hxA (by decide)
+    · exact absurd hxp (by norm_num)
+  have hF61 : F 61 ≤ 2 / ((853 : ℕ) - 1 : ℚ) := by
+    apply fiber_le _ 853 (by norm_num) (hfibone 61)
+    intro x hx
+    obtain ⟨-, hxA, h3, h2, hxp, hd, -, -⟩ := hfibmem 61 x hx
+    by_contra hlt
+    have : x = 121 ∨ x = 487 := by omega
+    rcases this with rfl | rfl
+    · exact absurd hxp (by norm_num)
+    · exact hxA (by decide)
+  have hF487 : F 487 ≤ 2 / ((6817 : ℕ) - 1 : ℚ) := by
+    apply fiber_le _ 6817 (by norm_num) (hfibone 487)
+    intro x hx
+    obtain ⟨-, hxA, h3, h2, hxp, hd, -, -⟩ := hfibmem 487 x hx
+    by_contra hlt
+    have : x = 973 ∨ x = 3895 := by omega
+    rcases this with rfl | rfl
+    · exact absurd hxp (by norm_num)
+    · exact absurd hxp (by norm_num)
+  have hF127 : F 127 ≤ 2 / ((1777 : ℕ) - 1 : ℚ) := by
+    apply fiber_le _ 1777 (by norm_num) (hfibone 127)
+    intro x hx
+    obtain ⟨-, hxA, h3, h2, hxp, hd, -, -⟩ := hfibmem 127 x hx
+    by_contra hlt
+    have : x = 253 ∨ x = 1015 := by omega
+    rcases this with rfl | rfl
+    · exact absurd hxp (by norm_num)
+    · exact absurd hxp (by norm_num)
+  have hQAsum : ∑ x ∈ QA, (2 / ((x : ℚ) - 1)) =
+      (F 7 + F 13 + F 103 + F 823) + (F 31 + F 61 + F 487) + F 127 := by
+    rw [← hfib, hA]
+    simp only [hF]
+    rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+      Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+      Finset.sum_insert (by decide), Finset.sum_singleton]
+    ring
+  -- chain memberships
+  have c13 : 13 ∈ S → 7 ∈ S := fun h =>
+    closure_mem hq hSp hE h (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have c103 : 103 ∈ S → 13 ∈ S := fun h =>
+    closure_mem hq hSp hE h (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have c823 : 823 ∈ S → 103 ∈ S := fun h =>
+    closure_mem hq hSp hE h (by norm_num) (by norm_num) (fun h => hq103 h.symm) (by norm_num)
+  have c61 : 61 ∈ S → 31 ∈ S := fun h =>
+    closure_mem hq hSp hE h (by norm_num) (by norm_num) (fun h => hq31 h.symm) (by norm_num)
+  have c487 : 487 ∈ S → 61 ∈ S := fun h =>
+    closure_mem hq hSp hE h (by norm_num) (by norm_num) (fun h => hq61 h.symm) (by norm_num)
+  set g : ℕ → ℚ := fun a => if a ∈ S then 1 + 1 / (a : ℚ) else 1 with hg
+  have ch1 : (g 7 * g 13 * g 103 * g 823 = 1 ∧ F 7 + F 13 + F 103 + F 823 ≤ 0) ∨
+      (g 7 * g 13 * g 103 * g 823 = (1 + 1 / 7) ∧ F 7 + F 13 + F 103 + F 823 ≤ 2 / 96) ∨
+      (g 7 * g 13 * g 103 * g 823 = (1 + 1 / 7) * (1 + 1 / 13) ∧
+        F 7 + F 13 + F 103 + F 823 ≤ 2 / 180) ∨
+      (g 7 * g 13 * g 103 * g 823 = (1 + 1 / 7) * (1 + 1 / 13) * (1 + 1 / 103) ∧
+        F 7 + F 13 + F 103 + F 823 ≤ 2 / 1440) ∨
+      (g 7 * g 13 * g 103 * g 823 = (1 + 1 / 7) * (1 + 1 / 13) * (1 + 1 / 103) * (1 + 1 / 823) ∧
+        F 7 + F 13 + F 103 + F 823 ≤ 2 / 6582) := by
+    by_cases m7 : 7 ∈ S
+    · by_cases m13 : 13 ∈ S
+      · have z7 : F 7 = 0 := hF0 7 (hfibnext 7 13 (by norm_num) (by norm_num) (by omega) m13
+          (by decide) (by norm_num))
+        by_cases m103 : 103 ∈ S
+        · have z13 : F 13 = 0 := hF0 13 (hfibnext 13 103 (by norm_num) (by norm_num) (by omega)
+            m103 (by decide) (by norm_num))
+          by_cases m823 : 823 ∈ S
+          · have z103 : F 103 = 0 := hF0 103 (hfibnext 103 823 (by norm_num) (by norm_num)
+              (fun h => hq103 h.symm) m823 (by decide) (by norm_num))
+            right; right; right; right
+            refine ⟨by simp [hg, m7, m13, m103, m823], ?_⟩
+            norm_num at hF823
+            linarith
+          · have z823 : F 823 = 0 := hF0 823 (hfibS 823 m823)
+            right; right; right; left
+            refine ⟨by simp [hg, m7, m13, m103, m823], ?_⟩
+            norm_num at hF103
+            linarith
+        · have m823 : 823 ∉ S := fun h => m103 (c823 h)
+          have z103 : F 103 = 0 := hF0 103 (hfibS 103 m103)
+          have z823 : F 823 = 0 := hF0 823 (hfibS 823 m823)
+          right; right; left
+          refine ⟨by simp [hg, m7, m13, m103, m823], ?_⟩
+          norm_num at hF13
+          linarith
+      · have m103 : 103 ∉ S := fun h => m13 (c103 h)
+        have m823 : 823 ∉ S := fun h => m103 (c823 h)
+        have z13 : F 13 = 0 := hF0 13 (hfibS 13 m13)
+        have z103 : F 103 = 0 := hF0 103 (hfibS 103 m103)
+        have z823 : F 823 = 0 := hF0 823 (hfibS 823 m823)
+        right; left
+        refine ⟨by simp [hg, m7, m13, m103, m823], ?_⟩
+        norm_num at hF7
+        linarith
+    · have m13 : 13 ∉ S := fun h => m7 (c13 h)
+      have m103 : 103 ∉ S := fun h => m13 (c103 h)
+      have m823 : 823 ∉ S := fun h => m103 (c823 h)
+      have z7 : F 7 = 0 := hF0 7 (hfibS 7 m7)
+      have z13 : F 13 = 0 := hF0 13 (hfibS 13 m13)
+      have z103 : F 103 = 0 := hF0 103 (hfibS 103 m103)
+      have z823 : F 823 = 0 := hF0 823 (hfibS 823 m823)
+      left
+      exact ⟨by simp [hg, m7, m13, m103, m823], by linarith⟩
+  have ch2 : (g 31 * g 61 * g 487 = 1 ∧ F 31 + F 61 + F 487 ≤ 0) ∨
+      (g 31 * g 61 * g 487 = (1 + 1 / 31) ∧ F 31 + F 61 + F 487 ≤ 2 / 432) ∨
+      (g 31 * g 61 * g 487 = (1 + 1 / 31) * (1 + 1 / 61) ∧ F 31 + F 61 + F 487 ≤ 2 / 852) ∨
+      (g 31 * g 61 * g 487 = (1 + 1 / 31) * (1 + 1 / 61) * (1 + 1 / 487) ∧
+        F 31 + F 61 + F 487 ≤ 2 / 6816) := by
+    by_cases m31 : 31 ∈ S
+    · by_cases m61 : 61 ∈ S
+      · have z31 : F 31 = 0 := hF0 31 (hfibnext 31 61 (by norm_num) (by norm_num) (fun h => hq31 h.symm) m61
+          (by decide) (by norm_num))
+        by_cases m487 : 487 ∈ S
+        · have z61 : F 61 = 0 := hF0 61 (hfibnext 61 487 (by norm_num) (by norm_num) (fun h => hq61 h.symm)
+            m487 (by decide) (by norm_num))
+          right; right; right
+          refine ⟨by simp [hg, m31, m61, m487], ?_⟩
+          norm_num at hF487
+          linarith
+        · have z487 : F 487 = 0 := hF0 487 (hfibS 487 m487)
+          right; right; left
+          refine ⟨by simp [hg, m31, m61, m487], ?_⟩
+          norm_num at hF61
+          linarith
+      · have m487 : 487 ∉ S := fun h => m61 (c487 h)
+        have z61 : F 61 = 0 := hF0 61 (hfibS 61 m61)
+        have z487 : F 487 = 0 := hF0 487 (hfibS 487 m487)
+        right; left
+        refine ⟨by simp [hg, m31, m61, m487], ?_⟩
+        norm_num at hF31
+        linarith
+    · have m61 : 61 ∉ S := fun h => m31 (c61 h)
+      have m487 : 487 ∉ S := fun h => m61 (c487 h)
+      have z31 : F 31 = 0 := hF0 31 (hfibS 31 m31)
+      have z61 : F 61 = 0 := hF0 61 (hfibS 61 m61)
+      have z487 : F 487 = 0 := hF0 487 (hfibS 487 m487)
+      left
+      exact ⟨by simp [hg, m31, m61, m487], by linarith⟩
+  have ch3 : (g 127 = 1 ∧ F 127 ≤ 0) ∨ (g 127 = (1 + 1 / 127) ∧ F 127 ≤ 2 / 1776) := by
+    by_cases m127 : 127 ∈ S
+    · right
+      refine ⟨by simp [hg, m127], ?_⟩
+      norm_num at hF127
       linarith
-    have := Finset.sum_le_card_nsmul _ _ _ hterm
-    rw [nsmul_eq_mul] at this
-    linarith
-  have hbig : ∑ p ∈ Ti.filter (fun p => ¬ c p < 512), (1 / (p : ℚ)) ≤ 512 / 1023 * X := by
-    have hmem : ∀ p ∈ Ti.filter (fun p => ¬ c p < 512), p ∈ T ∧ Int p ∧ 512 ≤ c p := by
-      intro p hp
-      obtain ⟨hpTi, hnlt⟩ := Finset.mem_filter.mp hp
-      exact ⟨(hTi_mem p hpTi).1, (hTi_mem p hpTi).2, by omega⟩
-    have hterm : ∀ p ∈ Ti.filter (fun p => ¬ c p < 512),
-        (1 / (p : ℚ)) ≤ 512 / 1023 * (1 / ((c p : ℕ) : ℚ)) := by
-      intro p hp
-      obtain ⟨hpT, hI, hcge⟩ := hmem p hp
-      have h2 := hc2 p hpT hI
-      have hcq : (512 : ℚ) ≤ ((c p : ℕ) : ℚ) := by exact_mod_cast hcge
-      have hpq : (2 : ℚ) * ((c p : ℕ) : ℚ) ≤ 1 + (p : ℚ) := by exact_mod_cast h2
-      have hp0 : (0 : ℚ) < p := by linarith
-      have hc0 : (0 : ℚ) < ((c p : ℕ) : ℚ) := by linarith
-      rw [mul_one_div, div_le_div_iff₀ hp0 hc0]
-      linarith
-    have hinj : Set.InjOn c (Ti.filter (fun p => ¬ c p < 512) : Set ℕ) := by
-      intro p hp p' hp' heq
-      obtain ⟨hpT, hI, -⟩ := hmem p (Finset.mem_coe.mp hp)
-      obtain ⟨hpT', hI', -⟩ := hmem p' (Finset.mem_coe.mp hp')
-      exact hcinj p hpT p' hpT' hI hI' heq
-    have hsub : (Ti.filter (fun p => ¬ c p < 512)).image c ⊆ T := by
-      intro r hr
-      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hr
-      obtain ⟨hpT, hI, hcge⟩ := hmem p hp
-      exact Finset.mem_filter.mpr ⟨hcS p hpT hI, hcge⟩
-    calc ∑ p ∈ Ti.filter (fun p => ¬ c p < 512), (1 / (p : ℚ))
-        ≤ ∑ p ∈ Ti.filter (fun p => ¬ c p < 512), 512 / 1023 * (1 / ((c p : ℕ) : ℚ)) :=
-          Finset.sum_le_sum hterm
-      _ = ∑ r ∈ (Ti.filter (fun p => ¬ c p < 512)).image c, 512 / 1023 * (1 / (r : ℚ)) :=
-          (Finset.sum_image (f := fun r : ℕ => (512 : ℚ) / 1023 * (1 / (r : ℚ))) hinj).symm
-      _ ≤ ∑ r ∈ T, 512 / 1023 * (1 / (r : ℚ)) :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun r _ _ => by positivity)
-      _ = 512 / 1023 * X := by rw [hX, Finset.mul_sum]
-  linarith
-
-theorem no_solution {q e a : ℕ} {S : Finset ℕ} (hq : q.Prime) (hq1000 : 1000 ≤ q) (he : 2 ≤ e)
-    (ha : 5 ≤ a) (hS : ∀ p ∈ S, p.Prime ∧ p ≠ 2 ∧ p ≠ q) (hmod : ∀ p ∈ S, p % 3 ≠ 2)
-    (hE : (1 + 2 ^ a) * (1 + q ^ e) * ∏ p ∈ S, (1 + p) = 2 ^ (a + 1) * q ^ e * ∏ p ∈ S, p) :
-    False := by
-  classical
-  have hSp : ∀ p ∈ S, p.Prime := fun p hp => (hS p hp).1
+    · left
+      exact ⟨by simp [hg, m127], by linarith [hF0 127 (hfibS 127 m127)]⟩
+  -- the product over S
   have hr := ratio_eq hSp hE
-  have hl := ratio_lower hq1000 he ha
-  have ht := tail_bound hq hq1000 hS hmod hE
+  have hl := ratio_lower29 hq29 he ha
   have hf1 : ∀ p : ℕ, (1 : ℚ) ≤ 1 + 1 / (p : ℚ) := fun p => by
     have : (0 : ℚ) ≤ 1 / (p : ℚ) := by positivity
     linarith
-  have hprod := Finset.prod_filter_mul_prod_filter_not S (fun p => 512 ≤ p)
-    (fun p => 1 + 1 / (p : ℚ))
-  have hsm : ∏ p ∈ S.filter (fun p => ¬ 512 ≤ p), (1 + 1 / (p : ℚ)) ≤
-      ∏ p ∈ ({3, 7, 13, 31, 61, 97, 103, 127, 181, 193, 223, 337, 433, 487} : Finset ℕ),
-        (1 + 1 / (p : ℚ)) := by
-    apply prod_le_of_subset _ _ (fun p _ => hf1 p)
-    intro p hp
-    obtain ⟨hpS, hlt⟩ := Finset.mem_filter.mp hp
-    rcases small_in_L hq hq1000 hS hmod hE p hpS (by omega) with h | h
-    · rw [h]; decide
-    · simp only [Finset.mem_insert, Finset.mem_singleton] at h ⊢
-      tauto
-  have hW : ∏ p ∈ ({3, 7, 13, 31, 61, 97, 103, 127, 181, 193, 223, 337, 433, 487} : Finset ℕ),
-      (1 + 1 / (p : ℚ)) = 39330711148200722432 / 21724495798588603599 := by
-    norm_num [Finset.prod_insert]
-  rw [hW] at hsm
-  have hX1 : ∑ p ∈ S.filter (fun p => 512 ≤ p), (1 / (p : ℚ)) < 1 := by
-    refine lt_of_le_of_lt ht ?_
-    norm_num
-  have hbig := prod_one_add_le (S.filter (fun p => 512 ≤ p)) (fun p => 1 / (p : ℚ))
-    (fun p _ => by positivity) hX1
-  have hPT0 : 0 ≤ ∏ p ∈ S.filter (fun p => 512 ≤ p), (1 + 1 / (p : ℚ)) :=
+  have hprod := Finset.prod_filter_mul_prod_filter_not S
+    (fun p => p ∈ ({3, 7, 13, 31, 61, 103, 127, 487, 823} : Finset ℕ)) (fun p => 1 + 1 / (p : ℚ))
+  have hQeq : S.filter (fun p => p ∉ ({3, 7, 13, 31, 61, 103, 127, 487, 823} : Finset ℕ)) = Q := by
+    ext p
+    rw [hQ, Finset.mem_filter, Finset.mem_filter, hA]
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+  have hAeq : S.filter (fun p => p ∈ ({3, 7, 13, 31, 61, 103, 127, 487, 823} : Finset ℕ)) =
+      ({3, 7, 13, 31, 61, 103, 127, 487, 823} : Finset ℕ).filter (fun p => p ∈ S) := by
+    ext p
+    rw [Finset.mem_filter, Finset.mem_filter]
+    exact and_comm
+  have hAprod : ∏ p ∈ S.filter (fun p => p ∈ ({3, 7, 13, 31, 61, 103, 127, 487, 823} : Finset ℕ)),
+      (1 + 1 / (p : ℚ)) = 4 / 3 * ((g 7 * g 13 * g 103 * g 823) * (g 31 * g 61 * g 487) * g 127) := by
+    rw [hAeq, Finset.prod_filter]
+    rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide),
+      Finset.prod_insert (by decide), Finset.prod_insert (by decide),
+      Finset.prod_insert (by decide), Finset.prod_insert (by decide),
+      Finset.prod_insert (by decide), Finset.prod_insert (by decide), Finset.prod_singleton]
+    have e3 : (1 : ℚ) + 1 / ((3 : ℕ) : ℚ) = 4 / 3 := by norm_num
+    simp only [hg]
+    rw [if_pos h3S, e3]
+    ring
+  rw [hQeq, hAprod] at hprod
+  have hPQ0 : 0 ≤ ∏ p ∈ Q, (1 + 1 / (p : ℚ)) :=
     Finset.prod_nonneg (fun p _ => by linarith [hf1 p])
-  have hPs0 : 0 ≤ ∏ p ∈ S.filter (fun p => ¬ 512 ≤ p), (1 + 1 / (p : ℚ)) :=
-    Finset.prod_nonneg (fun p _ => by linarith [hf1 p])
-  set PT := ∏ p ∈ S.filter (fun p => 512 ≤ p), (1 + 1 / (p : ℚ)) with hPT
-  set Ps := ∏ p ∈ S.filter (fun p => ¬ 512 ≤ p), (1 + 1 / (p : ℚ)) with hPs
-  set X := ∑ p ∈ S.filter (fun p => 512 ≤ p), (1 / (p : ℚ)) with hXd
-  have hl' : (2 : ℚ) * (32 / 33) * (1000000 / 1000001) ≤ PT * Ps := by
+  have hXbound : ∑ x ∈ Q, (1 / (x : ℚ)) ≤ 1 / 1024 + 29 / 392 +
+      ((F 7 + F 13 + F 103 + F 823) + (F 31 + F 61 + F 487) + F 127) := by
+    rw [← hQAsum]
+    linarith
+  have hl' : (2 : ℚ) * (32 / 33) * (841 / 842) ≤
+      4 / 3 * ((g 7 * g 13 * g 103 * g 823) * (g 31 * g 61 * g 487) * g 127) *
+        ∏ p ∈ Q, (1 + 1 / (p : ℚ)) := by
     rw [hprod, hr]; exact hl
-  have h1 : PT * (1 - (13 / 512 + 1 / 256 + 2 / 999) * (1023 / 511)) ≤ 1 := by
-    have : PT * (1 - (13 / 512 + 1 / 256 + 2 / 999) * (1023 / 511)) ≤ PT * (1 - X) :=
-      mul_le_mul_of_nonneg_left (by linarith) hPT0
+  have hX1 : ∑ x ∈ Q, (1 / (x : ℚ)) < 1 := by
+    have b1 : F 7 + F 13 + F 103 + F 823 ≤ 2 / 96 := by
+      rcases ch1 with ⟨-, u1⟩ | ⟨-, u1⟩ | ⟨-, u1⟩ | ⟨-, u1⟩ | ⟨-, u1⟩ <;> linarith
+    have b2 : F 31 + F 61 + F 487 ≤ 2 / 432 := by
+      rcases ch2 with ⟨-, u2⟩ | ⟨-, u2⟩ | ⟨-, u2⟩ | ⟨-, u2⟩ <;> linarith
+    have b3 : F 127 ≤ 2 / 1776 := by
+      rcases ch3 with ⟨-, u3⟩ | ⟨-, u3⟩ <;> linarith
     linarith
-  have h2 : PT * Ps ≤ PT * (39330711148200722432 / 21724495798588603599) :=
-    mul_le_mul_of_nonneg_left hsm hPT0
-  have hpos : (0 : ℚ) < 1 - (13 / 512 + 1 / 256 + 2 / 999) * (1023 / 511) := by norm_num
-  have h3 : (2 : ℚ) * (32 / 33) * (1000000 / 1000001) *
-      (1 - (13 / 512 + 1 / 256 + 2 / 999) * (1023 / 511)) ≤
-      39330711148200722432 / 21724495798588603599 := by
-    have := mul_le_mul_of_nonneg_right (le_trans hl' h2) hpos.le
-    have hh : PT * (39330711148200722432 / 21724495798588603599) *
-        (1 - (13 / 512 + 1 / 256 + 2 / 999) * (1023 / 511)) ≤
-        39330711148200722432 / 21724495798588603599 := by
-      have := mul_le_mul_of_nonneg_right h1
-        (by norm_num : (0 : ℚ) ≤ 39330711148200722432 / 21724495798588603599)
-      linarith
-    linarith
-  norm_num at h3
+  have hPX := prod_one_add_le Q (fun x => 1 / (x : ℚ)) (fun x _ => by positivity) hX1
+  rcases ch1 with ⟨w1, u1⟩ | ⟨w1, u1⟩ | ⟨w1, u1⟩ | ⟨w1, u1⟩ | ⟨w1, u1⟩ <;>
+  rcases ch2 with ⟨w2, u2⟩ | ⟨w2, u2⟩ | ⟨w2, u2⟩ | ⟨w2, u2⟩ <;>
+  rcases ch3 with ⟨w3, u3⟩ | ⟨w3, u3⟩ <;>
+  (rw [w1, w2, w3] at hl'
+   exact finish _ _ _ _ _ _ _ _ _ _ _ hPQ0 hPX hXbound u1 u2 u3 (by norm_num) hl' (by norm_num))
 
 
 -- The step for the prime 3.
@@ -577,12 +811,12 @@ def H1 : Prop :=
         (1 + 2 ^ a) * (1 + q ^ e) * (∏ p ∈ S, (1 + p)) =
           2 ^ (a + 1) * q ^ e * (∏ p ∈ S, p)}.Finite
 
--- The step for the primes from 5 to 997.
+-- The step for the prime 5.
 def H2 : Prop :=
   ∀ q e : ℕ, q.Prime → q ≠ 2 → 2 ≤ e → Even e → q ^ e ≠ 9 →
     (1 + q ^ e) % 4 = 2 →
     (∀ r : ℕ, r.Prime → r ≠ 2 → r ≠ q → ¬ r ^ 2 ∣ 1 + q ^ e) →
-    q ≠ 3 → q < 1000 →
+    q = 5 →
     {a : ℕ | 5 ≤ a ∧ Odd a ∧
       (q ≠ 3 → ¬ 3 ∣ a ∧
         (a.primeFactors.filter (fun d => d % 6 = 5)).card ≤ (if q % 3 = 2 then 1 else 0)) ∧
@@ -598,16 +832,49 @@ def H2 : Prop :=
         (1 + 2 ^ a) * (1 + q ^ e) * (∏ p ∈ S, (1 + p)) =
           2 ^ (a + 1) * q ^ e * (∏ p ∈ S, p)}.Finite
 
-theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R1_H1_R1.H2 := by
-  intro h1 h2 q e hq hq2 he hev h9 h4 hsq
-  by_cases h3 : q = 3
-  · exact h1 q e hq hq2 he hev h9 h4 hsq h3
-  by_cases hlt : q < 1000
-  · exact h2 q e hq hq2 he hev h9 h4 hsq h3 hlt
+-- The step for twelve remaining primes.
+def H3 : Prop :=
+  ∀ q e : ℕ, q.Prime → q ≠ 2 → 2 ≤ e → Even e → q ^ e ≠ 9 →
+    (1 + q ^ e) % 4 = 2 →
+    (∀ r : ℕ, r.Prime → r ≠ 2 → r ≠ q → ¬ r ^ 2 ∣ 1 + q ^ e) →
+    q ∈ ({7, 11, 13, 17, 19, 23, 31, 61, 103, 127, 487, 823} : Finset ℕ) →
+    {a : ℕ | 5 ≤ a ∧ Odd a ∧
+      (q ≠ 3 → ¬ 3 ∣ a ∧
+        (a.primeFactors.filter (fun d => d % 6 = 5)).card ≤ (if q % 3 = 2 then 1 else 0)) ∧
+      (∀ r : ℕ, r.Prime → r ≠ 2 → r ≠ q → ¬ r ^ 2 ∣ 1 + 2 ^ a) ∧
+      (∀ r : ℕ, r.Prime → r ≠ 2 → r ≠ q → ¬ (r ∣ 1 + 2 ^ a ∧ r ∣ 1 + q ^ e)) ∧
+      ∃ S : Finset ℕ, 4 ≤ S.card ∧
+        S ⊆ Finset.Icc 3 ((1 + 2 ^ a) * (1 + q ^ e)) ∧
+        (∀ p ∈ S, p.Prime ∧ p ≠ 2 ∧ p ≠ q) ∧
+        (S.filter (fun p => p % 3 = 2)).card ≤ (if q = 3 then e else 1) ∧
+        (q ≠ 3 → 3 ∈ S ∧ ∀ p ∈ S, p % 3 ≠ 2) ∧
+        (∀ r : ℕ, r.Prime → r ≠ 2 → r ≠ q → r ∣ 1 + 2 ^ a → r ∈ S) ∧
+        (∀ r : ℕ, r.Prime → r ≠ 2 → r ≠ q → r ∣ 1 + q ^ e → r ∈ S) ∧
+        (1 + 2 ^ a) * (1 + q ^ e) * (∏ p ∈ S, (1 + p)) =
+          2 ^ (a + 1) * q ^ e * (∏ p ∈ S, p)}.Finite
+
+theorem main : H1 → H2 → H3 → OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R1_H1_R1.H2 := by
+  intro h1 h2 h3 q e hq hq2 he hev h9 h4 hsq
+  by_cases hq3 : q = 3
+  · exact h1 q e hq hq2 he hev h9 h4 hsq hq3
+  by_cases hq5 : q = 5
+  · exact h2 q e hq hq2 he hev h9 h4 hsq hq5
+  by_cases hqE : q ∈ ({7, 11, 13, 17, 19, 23, 31, 61, 103, 127, 487, 823} : Finset ℕ)
+  · exact h3 q e hq hq2 he hev h9 h4 hsq hqE
+  have hq29 : 29 ≤ q := by
+    by_contra hlt
+    have hlt' : q < 29 := by omega
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hqE
+    interval_cases q <;> first | omega | (exact absurd hq (by norm_num))
+  have hqA : q ∉ ({31, 61, 103, 127, 487, 823} : Finset ℕ) := by
+    intro hmem
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hqE
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+    omega
   refine Set.Finite.subset Set.finite_empty ?_
   intro a ha
   exfalso
   obtain ⟨ha5, -, -, -, -, S, -, -, hS, -, h3S, -, -, hE⟩ := ha
-  exact no_solution hq (by omega) he ha5 hS (h3S h3).2 hE
+  exact no_solution29 hq hq29 hqA he ha5 hS (h3S hq3).1 (h3S hq3).2 hE
 
 end OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R1_H1_R1_H2_R1
