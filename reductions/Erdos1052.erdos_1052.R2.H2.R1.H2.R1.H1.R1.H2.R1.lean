@@ -1,20 +1,18 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R1_H1_R1
 import Mathlib
 
-/-! For every prime `q ≥ 11` other than `13, 31, 61, 103, 127, 487, 823` the set in the step is
-empty, so only `q = 3`, `q = 5` and eight explicit primes remain. Reason: when `q ≠ 3`, every prime
-of `S` other than `3` is `1` modulo `3`; each odd prime `r ≠ q` dividing some `1 + p` lies in `S`,
-and no prime divides two different `1 + p`. Choosing for each prime its least odd child gives
-disjoint increasing chains with `p ≥ 2 c - 1` at every step, so the reciprocals of all primes
-outside `3, 7, 13, 31, 61, 103, 127, 487, 823` are bounded by `∑ 2 / (x - 1)` over the chain
-bottoms: primes `2 ^ v * q ^ k - 1`, whose exponents obey a parity condition modulo `3` (a
-geometric sum below `2/25`), and the parents of the eight listed primes, which are forced far out
-by congruences modulo `6`. Checking the forty possible shapes of the three small chains
-`7 → 13 → 103 → 823`, `31 → 61 → 487`, `127` shows `∏ (1 + 1/p)` stays below the value
-`2^(a+1) q^e / ((1 + 2^a)(1 + q^e))` forced by the equation.
+/-! For every prime `q ≥ 11` other than `13` the set in the step is empty, so only the primes
+`3`, `5`, `7` and `13` remain. Reason: when `q ≠ 3`, every prime of `S` other than `3` is `1`
+modulo `3`; each odd prime `r ≠ q` dividing some `1 + p` lies in `S`, and no prime divides two
+different `1 + p`. Choosing for each prime its least odd child gives disjoint increasing chains
+with `p ≥ 2 c - 1` at every step, so the reciprocals of all primes outside
+`3, 7, 13, 31, 61, 103, 127, 487, 823` are bounded by `∑ 2 / (x - 1)` over the chain bottoms:
+primes `2 ^ v * q ^ k - 1`, whose exponents obey a parity condition modulo `3` (a geometric sum
+below `2/25`), and the parents of the eight listed primes, which are forced far out by congruences
+modulo `6`. Checking all `256` membership patterns of those eight primes shows `∏ (1 + 1/p)` stays
+below the value `2^(a+1) q^e / ((1 + 2^a)(1 + q^e))` forced by the equation.
 The chain decomposition and the parity count are due to @ZenithRains, who wrote them out in the
-discussion of this reduction; the eight primes of `H3` are those where `q` itself sits in one of
-the small chains. -/
+discussion of this reduction. -/
 
 -- Reduction Erdos1052.erdos_1052.R2.H2.R1.H2.R1.H1.R1.H2.R1 of step Erdos1052.erdos_1052.R2.H2.R1.H2.R1.H1.R1.H2
 -- Credit: @goncalomsdias
@@ -22,7 +20,6 @@ the small chains. -/
 namespace OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R1_H1_R1_H2_R1
 
 open Finset
-
 
 /-- A product of distinct primes is not divisible by the square of a prime. -/
 lemma not_sq_dvd_prod (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (r : ℕ) (hr : r.Prime) :
@@ -532,13 +529,11 @@ lemma fiber_le (F : Finset ℕ) (LB : ℕ) (hLB : 2 ≤ LB) (hcard : ∀ x ∈ F
 
 set_option maxHeartbeats 1600000 in
 theorem no_solution11 {q e a : ℕ} {S : Finset ℕ} (hq : q.Prime) (hq11 : 11 ≤ q) (hq13 : q ≠ 13)
-    (hqA : q ∉ ({31, 61, 103, 127, 487, 823} : Finset ℕ)) (he : 2 ≤ e) (ha : 5 ≤ a)
+    (he : 2 ≤ e) (ha : 5 ≤ a)
     (hS : ∀ p ∈ S, p.Prime ∧ p ≠ 2 ∧ p ≠ q) (h3S : 3 ∈ S) (hmod : ∀ p ∈ S, p % 3 ≠ 2)
     (hE : (1 + 2 ^ a) * (1 + q ^ e) * ∏ p ∈ S, (1 + p) = 2 ^ (a + 1) * q ^ e * ∏ p ∈ S, p) :
     False := by
   classical
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hqA
-  obtain ⟨hq31, hq61, hq103, hq127, hq487, hq823⟩ := hqA
   have hSp : ∀ p ∈ S, p.Prime := fun p hp => (hS p hp).1
   have hoddS : ∀ p ∈ S, p % 2 = 1 := by
     intro p hp
@@ -817,113 +812,77 @@ theorem no_solution11 {q e a : ℕ} {S : Finset ℕ} (hq : q.Prime) (hq11 : 11 �
       Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
       Finset.sum_insert (by decide), Finset.sum_singleton]
     ring
-  -- chain memberships
-  have c13 : 13 ∈ S → 7 ∈ S := fun h =>
-    closure_mem hq hSp hE h (by norm_num) (by norm_num) (by omega) (by norm_num)
-  have c103 : 103 ∈ S → 13 ∈ S := fun h =>
-    closure_mem hq hSp hE h (by norm_num) (by norm_num) (by omega) (by norm_num)
-  have c823 : 823 ∈ S → 103 ∈ S := fun h =>
-    closure_mem hq hSp hE h (by norm_num) (by norm_num) (fun h => hq103 h.symm) (by norm_num)
-  have c61 : 61 ∈ S → 31 ∈ S := fun h =>
-    closure_mem hq hSp hE h (by norm_num) (by norm_num) (fun h => hq31 h.symm) (by norm_num)
-  have c487 : 487 ∈ S → 61 ∈ S := fun h =>
-    closure_mem hq hSp hE h (by norm_num) (by norm_num) (fun h => hq61 h.symm) (by norm_num)
-  set g : ℕ → ℚ := fun a => if a ∈ S then 1 + 1 / (a : ℚ) else 1 with hg
-  have ch1 : (g 7 * g 13 * g 103 * g 823 = 1 ∧ F 7 + F 13 + F 103 + F 823 ≤ 0) ∨
-      (g 7 * g 13 * g 103 * g 823 = (1 + 1 / 7) ∧ F 7 + F 13 + F 103 + F 823 ≤ 2 / 96) ∨
-      (g 7 * g 13 * g 103 * g 823 = (1 + 1 / 7) * (1 + 1 / 13) ∧
-        F 7 + F 13 + F 103 + F 823 ≤ 2 / 180) ∨
-      (g 7 * g 13 * g 103 * g 823 = (1 + 1 / 7) * (1 + 1 / 13) * (1 + 1 / 103) ∧
-        F 7 + F 13 + F 103 + F 823 ≤ 2 / 1440) ∨
-      (g 7 * g 13 * g 103 * g 823 = (1 + 1 / 7) * (1 + 1 / 13) * (1 + 1 / 103) * (1 + 1 / 823) ∧
-        F 7 + F 13 + F 103 + F 823 ≤ 2 / 6582) := by
-    by_cases m7 : 7 ∈ S
-    · by_cases m13 : 13 ∈ S
-      · have z7 : F 7 = 0 := hF0 7 (hfibnext 7 13 (by norm_num) (by norm_num) (by omega) m13
-          (by decide) (by norm_num))
-        by_cases m103 : 103 ∈ S
-        · have z13 : F 13 = 0 := hF0 13 (hfibnext 13 103 (by norm_num) (by norm_num) (by omega)
-            m103 (by decide) (by norm_num))
-          by_cases m823 : 823 ∈ S
-          · have z103 : F 103 = 0 := hF0 103 (hfibnext 103 823 (by norm_num) (by norm_num)
-              (fun h => hq103 h.symm) m823 (by decide) (by norm_num))
-            right; right; right; right
-            refine ⟨by simp [hg, m7, m13, m103, m823], ?_⟩
-            norm_num at hF823
-            linarith
-          · have z823 : F 823 = 0 := hF0 823 (hfibS 823 m823)
-            right; right; right; left
-            refine ⟨by simp [hg, m7, m13, m103, m823], ?_⟩
-            norm_num at hF103
-            linarith
-        · have m823 : 823 ∉ S := fun h => m103 (c823 h)
-          have z103 : F 103 = 0 := hF0 103 (hfibS 103 m103)
-          have z823 : F 823 = 0 := hF0 823 (hfibS 823 m823)
-          right; right; left
-          refine ⟨by simp [hg, m7, m13, m103, m823], ?_⟩
-          norm_num at hF13
-          linarith
-      · have m103 : 103 ∉ S := fun h => m13 (c103 h)
-        have m823 : 823 ∉ S := fun h => m103 (c823 h)
-        have z13 : F 13 = 0 := hF0 13 (hfibS 13 m13)
-        have z103 : F 103 = 0 := hF0 103 (hfibS 103 m103)
-        have z823 : F 823 = 0 := hF0 823 (hfibS 823 m823)
-        right; left
-        refine ⟨by simp [hg, m7, m13, m103, m823], ?_⟩
-        norm_num at hF7
+  -- bounds for the fibres in terms of which listed primes are present
+  have b7 : F 7 ≤ (if 7 ∈ S ∧ 13 ∉ S then (2 : ℚ) / 96 else 0) := by
+    by_cases m : 7 ∈ S
+    · by_cases n : 13 ∈ S
+      · rw [if_neg (fun h => h.2 n), hF0 7 (hfibnext 7 13 (by norm_num) (by norm_num)
+          (hS 7 m).2.2 n (by decide) (by norm_num))]
+      · rw [if_pos ⟨m, n⟩]
+        norm_num at hF7 ⊢
         linarith
-    · have m13 : 13 ∉ S := fun h => m7 (c13 h)
-      have m103 : 103 ∉ S := fun h => m13 (c103 h)
-      have m823 : 823 ∉ S := fun h => m103 (c823 h)
-      have z7 : F 7 = 0 := hF0 7 (hfibS 7 m7)
-      have z13 : F 13 = 0 := hF0 13 (hfibS 13 m13)
-      have z103 : F 103 = 0 := hF0 103 (hfibS 103 m103)
-      have z823 : F 823 = 0 := hF0 823 (hfibS 823 m823)
-      left
-      exact ⟨by simp [hg, m7, m13, m103, m823], by linarith⟩
-  have ch2 : (g 31 * g 61 * g 487 = 1 ∧ F 31 + F 61 + F 487 ≤ 0) ∨
-      (g 31 * g 61 * g 487 = (1 + 1 / 31) ∧ F 31 + F 61 + F 487 ≤ 2 / 432) ∨
-      (g 31 * g 61 * g 487 = (1 + 1 / 31) * (1 + 1 / 61) ∧ F 31 + F 61 + F 487 ≤ 2 / 852) ∨
-      (g 31 * g 61 * g 487 = (1 + 1 / 31) * (1 + 1 / 61) * (1 + 1 / 487) ∧
-        F 31 + F 61 + F 487 ≤ 2 / 6816) := by
-    by_cases m31 : 31 ∈ S
-    · by_cases m61 : 61 ∈ S
-      · have z31 : F 31 = 0 := hF0 31 (hfibnext 31 61 (by norm_num) (by norm_num) (fun h => hq31 h.symm) m61
-          (by decide) (by norm_num))
-        by_cases m487 : 487 ∈ S
-        · have z61 : F 61 = 0 := hF0 61 (hfibnext 61 487 (by norm_num) (by norm_num) (fun h => hq61 h.symm)
-            m487 (by decide) (by norm_num))
-          right; right; right
-          refine ⟨by simp [hg, m31, m61, m487], ?_⟩
-          norm_num at hF487
-          linarith
-        · have z487 : F 487 = 0 := hF0 487 (hfibS 487 m487)
-          right; right; left
-          refine ⟨by simp [hg, m31, m61, m487], ?_⟩
-          norm_num at hF61
-          linarith
-      · have m487 : 487 ∉ S := fun h => m61 (c487 h)
-        have z61 : F 61 = 0 := hF0 61 (hfibS 61 m61)
-        have z487 : F 487 = 0 := hF0 487 (hfibS 487 m487)
-        right; left
-        refine ⟨by simp [hg, m31, m61, m487], ?_⟩
-        norm_num at hF31
+    · rw [if_neg (fun h => m h.1), hF0 7 (hfibS 7 m)]
+  have b13 : F 13 ≤ (if 13 ∈ S ∧ 103 ∉ S then (2 : ℚ) / 180 else 0) := by
+    by_cases m : 13 ∈ S
+    · by_cases n : 103 ∈ S
+      · rw [if_neg (fun h => h.2 n), hF0 13 (hfibnext 13 103 (by norm_num) (by norm_num)
+          (hS 13 m).2.2 n (by decide) (by norm_num))]
+      · rw [if_pos ⟨m, n⟩]
+        norm_num at hF13 ⊢
         linarith
-    · have m61 : 61 ∉ S := fun h => m31 (c61 h)
-      have m487 : 487 ∉ S := fun h => m61 (c487 h)
-      have z31 : F 31 = 0 := hF0 31 (hfibS 31 m31)
-      have z61 : F 61 = 0 := hF0 61 (hfibS 61 m61)
-      have z487 : F 487 = 0 := hF0 487 (hfibS 487 m487)
-      left
-      exact ⟨by simp [hg, m31, m61, m487], by linarith⟩
-  have ch3 : (g 127 = 1 ∧ F 127 ≤ 0) ∨ (g 127 = (1 + 1 / 127) ∧ F 127 ≤ 2 / 1776) := by
-    by_cases m127 : 127 ∈ S
-    · right
-      refine ⟨by simp [hg, m127], ?_⟩
-      norm_num at hF127
+    · rw [if_neg (fun h => m h.1), hF0 13 (hfibS 13 m)]
+  have b103 : F 103 ≤ (if 103 ∈ S ∧ 823 ∉ S then (2 : ℚ) / 1440 else 0) := by
+    by_cases m : 103 ∈ S
+    · by_cases n : 823 ∈ S
+      · rw [if_neg (fun h => h.2 n), hF0 103 (hfibnext 103 823 (by norm_num) (by norm_num)
+          (hS 103 m).2.2 n (by decide) (by norm_num))]
+      · rw [if_pos ⟨m, n⟩]
+        norm_num at hF103 ⊢
+        linarith
+    · rw [if_neg (fun h => m h.1), hF0 103 (hfibS 103 m)]
+  have b823 : F 823 ≤ (if 823 ∈ S then (2 : ℚ) / 6582 else 0) := by
+    by_cases m : 823 ∈ S
+    · rw [if_pos m]
+      norm_num at hF823 ⊢
       linarith
-    · left
-      exact ⟨by simp [hg, m127], by linarith [hF0 127 (hfibS 127 m127)]⟩
+    · rw [if_neg m, hF0 823 (hfibS 823 m)]
+  have b31 : F 31 ≤ (if 31 ∈ S ∧ 61 ∉ S then (2 : ℚ) / 432 else 0) := by
+    by_cases m : 31 ∈ S
+    · by_cases n : 61 ∈ S
+      · rw [if_neg (fun h => h.2 n), hF0 31 (hfibnext 31 61 (by norm_num) (by norm_num)
+          (hS 31 m).2.2 n (by decide) (by norm_num))]
+      · rw [if_pos ⟨m, n⟩]
+        norm_num at hF31 ⊢
+        linarith
+    · rw [if_neg (fun h => m h.1), hF0 31 (hfibS 31 m)]
+  have b61 : F 61 ≤ (if 61 ∈ S ∧ 487 ∉ S then (2 : ℚ) / 852 else 0) := by
+    by_cases m : 61 ∈ S
+    · by_cases n : 487 ∈ S
+      · rw [if_neg (fun h => h.2 n), hF0 61 (hfibnext 61 487 (by norm_num) (by norm_num)
+          (hS 61 m).2.2 n (by decide) (by norm_num))]
+      · rw [if_pos ⟨m, n⟩]
+        norm_num at hF61 ⊢
+        linarith
+    · rw [if_neg (fun h => m h.1), hF0 61 (hfibS 61 m)]
+  have b487 : F 487 ≤ (if 487 ∈ S then (2 : ℚ) / 6816 else 0) := by
+    by_cases m : 487 ∈ S
+    · rw [if_pos m]
+      norm_num at hF487 ⊢
+      linarith
+    · rw [if_neg m, hF0 487 (hfibS 487 m)]
+  have b127 : F 127 ≤ (if 127 ∈ S then (2 : ℚ) / 1776 else 0) := by
+    by_cases m : 127 ∈ S
+    · rw [if_pos m]
+      norm_num at hF127 ⊢
+      linarith
+    · rw [if_neg m, hF0 127 (hfibS 127 m)]
+  set g : ℕ → ℚ := fun a => if a ∈ S then 1 + 1 / (a : ℚ) else 1 with hg
+  have hg0 : ∀ a, 0 ≤ g a := by
+    intro a
+    simp only [hg]
+    split_ifs
+    · positivity
+    · norm_num
   -- the product over S
   have hr := ratio_eq hSp hE
   have hl := ratio_lower11 hq11 he ha
@@ -964,20 +923,29 @@ theorem no_solution11 {q e a : ℕ} {S : Finset ℕ} (hq : q.Prime) (hq11 : 11 �
         ∏ p ∈ Q, (1 + 1 / (p : ℚ)) := by
     rw [hprod, hr]; exact hl
   have hX1 : ∑ x ∈ Q, (1 / (x : ℚ)) < 1 := by
-    have b1 : F 7 + F 13 + F 103 + F 823 ≤ 2 / 96 := by
-      rcases ch1 with ⟨-, u1⟩ | ⟨-, u1⟩ | ⟨-, u1⟩ | ⟨-, u1⟩ | ⟨-, u1⟩ <;> linarith
-    have b2 : F 31 + F 61 + F 487 ≤ 2 / 432 := by
-      rcases ch2 with ⟨-, u2⟩ | ⟨-, u2⟩ | ⟨-, u2⟩ | ⟨-, u2⟩ <;> linarith
-    have b3 : F 127 ≤ 2 / 1776 := by
-      rcases ch3 with ⟨-, u3⟩ | ⟨-, u3⟩ <;> linarith
+    have e7 : F 7 ≤ 2 / 96 := le_trans b7 (by split_ifs <;> norm_num)
+    have e13 : F 13 ≤ 2 / 180 := le_trans b13 (by split_ifs <;> norm_num)
+    have e103 : F 103 ≤ 2 / 1440 := le_trans b103 (by split_ifs <;> norm_num)
+    have e823 : F 823 ≤ 2 / 6582 := le_trans b823 (by split_ifs <;> norm_num)
+    have e31 : F 31 ≤ 2 / 432 := le_trans b31 (by split_ifs <;> norm_num)
+    have e61 : F 61 ≤ 2 / 852 := le_trans b61 (by split_ifs <;> norm_num)
+    have e487 : F 487 ≤ 2 / 6816 := le_trans b487 (by split_ifs <;> norm_num)
+    have e127 : F 127 ≤ 2 / 1776 := le_trans b127 (by split_ifs <;> norm_num)
     linarith
   have hPX := prod_one_add_le Q (fun x => 1 / (x : ℚ)) (fun x _ => by positivity) hX1
-  rcases ch1 with ⟨w1, u1⟩ | ⟨w1, u1⟩ | ⟨w1, u1⟩ | ⟨w1, u1⟩ | ⟨w1, u1⟩ <;>
-  rcases ch2 with ⟨w2, u2⟩ | ⟨w2, u2⟩ | ⟨w2, u2⟩ | ⟨w2, u2⟩ <;>
-  rcases ch3 with ⟨w3, u3⟩ | ⟨w3, u3⟩ <;>
-  (rw [w1, w2, w3] at hl'
-   exact finish _ _ _ _ _ _ _ _ _ _ _ hPQ0 hPX hXbound u1 u2 u3 (by norm_num) hl' (by norm_num))
-
+  refine finish _ _ _ _ _ (g 7 * g 13 * g 103 * g 823) (g 31 * g 61 * g 487) (g 127) _ _ _ hPQ0 hPX
+    hXbound (add_le_add (add_le_add (add_le_add b7 b13) b103) b823)
+    (add_le_add (add_le_add b31 b61) b487) b127
+    (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (hg0 7) (hg0 13)) (hg0 103))
+      (hg0 823)) (mul_nonneg (mul_nonneg (hg0 31) (hg0 61)) (hg0 487))) (hg0 127))
+    hl' ?_
+  simp only [hg]
+  by_cases m7 : 7 ∈ S <;> by_cases m13 : 13 ∈ S <;> by_cases m103 : 103 ∈ S <;>
+  by_cases m823 : 823 ∈ S <;> by_cases m31 : 31 ∈ S <;> by_cases m61 : 61 ∈ S <;>
+  by_cases m487 : 487 ∈ S <;> by_cases m127 : 127 ∈ S <;>
+  simp only [m7, m13, m103, m823, m31, m61, m487, m127, if_true, if_false, and_self, and_true,
+    and_false, not_true_eq_false, not_false_eq_true] <;>
+  norm_num
 
 -- The step for the prime 3.
 def H1 : Prop :=
@@ -1021,12 +989,12 @@ def H2 : Prop :=
         (1 + 2 ^ a) * (1 + q ^ e) * (∏ p ∈ S, (1 + p)) =
           2 ^ (a + 1) * q ^ e * (∏ p ∈ S, p)}.Finite
 
--- The step for eight remaining primes.
+-- The step for the primes 7 and 13.
 def H3 : Prop :=
   ∀ q e : ℕ, q.Prime → q ≠ 2 → 2 ≤ e → Even e → q ^ e ≠ 9 →
     (1 + q ^ e) % 4 = 2 →
     (∀ r : ℕ, r.Prime → r ≠ 2 → r ≠ q → ¬ r ^ 2 ∣ 1 + q ^ e) →
-    q ∈ ({7, 13, 31, 61, 103, 127, 487, 823} : Finset ℕ) →
+    q ∈ ({7, 13} : Finset ℕ) →
     {a : ℕ | 5 ≤ a ∧ Odd a ∧
       (q ≠ 3 → ¬ 3 ∣ a ∧
         (a.primeFactors.filter (fun d => d % 6 = 5)).card ≤ (if q % 3 = 2 then 1 else 0)) ∧
@@ -1048,21 +1016,17 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R1_H1
   · exact h1 q e hq hq2 he hev h9 h4 hsq hq3
   by_cases hq5 : q = 5
   · exact h2 q e hq hq2 he hev h9 h4 hsq hq5
-  by_cases hqE : q ∈ ({7, 13, 31, 61, 103, 127, 487, 823} : Finset ℕ)
+  by_cases hqE : q ∈ ({7, 13} : Finset ℕ)
   · exact h3 q e hq hq2 he hev h9 h4 hsq hqE
   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hqE
   have hq11 : 11 ≤ q := by
     by_contra hlt
     have hlt' : q < 11 := by omega
     interval_cases q <;> first | omega | (exact absurd hq (by norm_num))
-  have hqA : q ∉ ({31, 61, 103, 127, 487, 823} : Finset ℕ) := by
-    intro hmem
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
-    omega
   refine Set.Finite.subset Set.finite_empty ?_
   intro a ha
   exfalso
   obtain ⟨ha5, -, -, -, -, S, -, -, hS, -, h3S, -, -, hE⟩ := ha
-  exact no_solution11 hq hq11 (by omega) hqA he ha5 hS (h3S hq3).1 (h3S hq3).2 hE
+  exact no_solution11 hq hq11 (by omega) he ha5 hS (h3S hq3).1 (h3S hq3).2 hE
 
 end OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R1_H1_R1_H2_R1
